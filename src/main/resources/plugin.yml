@@ -1,0 +1,12 @@
+name: CatchTheTail
+version: '1.0-SNAPSHOT'
+main: dev.o8o1o5.catchTheTail.CatchTheTail
+api-version: '1.21'
+authors: [ o8o1o5 ]
+description: 꼬리잡기 미니게임 플러그인
+depend: [ MyTextures ]
+commands:
+  꼬리잡기:
+    description: 꼬리잡기 게임 관련 명령어.
+    usage: /<command> 시작
+    permission: catchthetail.admin

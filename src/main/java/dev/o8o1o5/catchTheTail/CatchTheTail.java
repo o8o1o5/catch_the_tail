@@ -1,0 +1,100 @@
+package dev.o8o1o5.catchTheTail;
+
+import dev.o8o1o5.catchTheTail.command.GameCommand;
+import dev.o8o1o5.catchTheTail.listener.PortalListener;
+import dev.o8o1o5.catchTheTail.listener.GameListener;
+import dev.o8o1o5.catchTheTail.listener.ItemListener;
+import dev.o8o1o5.catchTheTail.manager.GameManager;
+import dev.o8o1o5.myTextures.api.MyTexturesAPI;
+import dev.o8o1o5.catchTheTail.listener.DeathListener;
+import dev.o8o1o5.catchTheTail.listener.SupplyCrateListener;
+import org.bukkit.*;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.ShapelessRecipe;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitRunnable;
+
+public final class CatchTheTail extends JavaPlugin {
+    // 이제 개별 매니저 대신 전체를 총괄하는 GameManager 하나만 둡니다. (숲의 뿌리)
+    private GameManager gameManager;
+    private Textures_CatchTheTail itemManager;
+
+    @Override
+    public void onEnable() {
+        // 1. 게임의 모든 데이터를 관리하는 매니저 초기화
+        this.gameManager = new GameManager(this);
+        this.itemManager = new Textures_CatchTheTail();
+        itemManager.onRegister();
+        MyTexturesAPI.registerModule(itemManager);
+
+        // 2. 이벤트 리스너 등록 (신경망 연결)
+        getServer().getPluginManager().registerEvents(new GameListener(this), this);
+        getServer().getPluginManager().registerEvents(new PortalListener(), this);
+        getServer().getPluginManager().registerEvents(new ItemListener(this), this);
+        getServer().getPluginManager().registerEvents(new SupplyCrateListener(this), this);
+        getServer().getPluginManager().registerEvents(new DeathListener(this), this);
+
+        // 3. 명령어 등록
+        getCommand("꼬리잡기").setExecutor(new GameCommand(this));
+
+        // 4. 1초마다 반복되는 게임 루프 (심장 박동)
+        // 기존 BorderSyncTask 대신 메인에서 직접 스케줄러를 돌려 PrisonManager의 시간을 깎습니다.
+        new BukkitRunnable() {
+            @Override
+            public void run() {
+                if (gameManager.getPrisonManager() != null) {
+                    gameManager.getPrisonManager().tick();
+                }
+            }
+        }.runTaskTimer(this, 0L, 20L);
+
+        // BorderSyncTask는 이제 GameManager에서 게임 시작 시 직접 스케줄링합니다.
+        World world = Bukkit.getWorld("world");
+        if (world != null) {
+            // 도전과제 알림 비활성화
+            world.setGameRule(GameRule.ANNOUNCE_ADVANCEMENTS, false);
+            getLogger().info("도전과제 알림이 비활성화되었습니다.");
+        } else {
+            getLogger().warning("월드 'world'를 찾을 수 없어 도전과제 알림을 비활성화할 수 없습니다.");
+        }
+
+        // 증오의 나침반 레시피 추가
+        ItemStack compassOfHatred = itemManager.createItem(Textures_CatchTheTail.COMPASS_OF_HATRED, 1);
+        if (compassOfHatred != null) {
+            NamespacedKey key = new NamespacedKey(this, "compass_of_hatred_recipe");
+            ShapelessRecipe recipe = new ShapelessRecipe(key, compassOfHatred);
+            recipe.addIngredient(1, Material.COMPASS);
+            Bukkit.addRecipe(recipe);
+            getLogger().info("증오의 나침반 레시피가 추가되었습니다.");
+        } else {
+            getLogger().warning("증오의 나침반 아이템을 생성할 수 없어 레시피를 추가하지 못했습니다.");
+        }
+
+
+        getLogger().info("꼬리잡기 시스템이 완벽하게 동기화되었습니다.");
+    }
+
+    // 다른 클래스(GameListener 등)에서 매니저에 접근할 수 있게 해주는 통로
+    public GameManager getGameManager() {
+        return gameManager;
+    }
+
+    public Textures_CatchTheTail getItemManager() {
+        return itemManager;
+    }
+
+    @Override
+    public void onDisable() {
+        if (gameManager != null) {
+            gameManager.stopGame();
+        }
+
+        // 플러그인 비활성화 시 도전과제 알림 다시 활성화
+        World world = Bukkit.getWorld("world");
+        if (world != null) {
+            world.setGameRule(GameRule.ANNOUNCE_ADVANCEMENTS, true);
+            getLogger().info("도전과제 알림이 다시 활성화되었습니다.");
+        }
+        getLogger().info("꼬리잡기 플러그인이 종료됩니다.");
+    }
+}
