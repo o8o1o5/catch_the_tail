@@ -1,7 +1,7 @@
-package dev.o8o1o5.catchTheTail.listener;
+package dev.o8o1o5.catchTheTail.adapter.listener;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail;
-import dev.o8o1o5.catchTheTail.manager.GameManager;
+import dev.o8o1o5.catchTheTail.application.game.GameManager;
 import org.bukkit.Location;
 import org.bukkit.block.Chest;
 import org.bukkit.event.EventHandler;

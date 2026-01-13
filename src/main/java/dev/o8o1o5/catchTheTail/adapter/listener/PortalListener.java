@@ -1,4 +1,4 @@
-package dev.o8o1o5.catchTheTail.listener;
+package dev.o8o1o5.catchTheTail.adapter.listener;
 
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;

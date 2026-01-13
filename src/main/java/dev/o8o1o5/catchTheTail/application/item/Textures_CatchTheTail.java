@@ -1,4 +1,4 @@
-package dev.o8o1o5.catchTheTail;
+package dev.o8o1o5.catchTheTail.application.item;
 
 import dev.o8o1o5.myTextures.api.MyTexturesAPI;
 import dev.o8o1o5.myTextures.api.TexturesItemBuilder;

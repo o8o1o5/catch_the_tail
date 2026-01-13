@@ -1,13 +1,14 @@
 package dev.o8o1o5.catchTheTail;
 
-import dev.o8o1o5.catchTheTail.command.GameCommand;
-import dev.o8o1o5.catchTheTail.listener.PortalListener;
-import dev.o8o1o5.catchTheTail.listener.GameListener;
-import dev.o8o1o5.catchTheTail.listener.ItemListener;
-import dev.o8o1o5.catchTheTail.manager.GameManager;
+import dev.o8o1o5.catchTheTail.adapter.command.GameCommand;
+import dev.o8o1o5.catchTheTail.adapter.listener.PortalListener;
+import dev.o8o1o5.catchTheTail.adapter.listener.GameListener;
+import dev.o8o1o5.catchTheTail.adapter.listener.ItemListener;
+import dev.o8o1o5.catchTheTail.application.game.GameManager;
+import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
 import dev.o8o1o5.myTextures.api.MyTexturesAPI;
-import dev.o8o1o5.catchTheTail.listener.DeathListener;
-import dev.o8o1o5.catchTheTail.listener.SupplyCrateListener;
+import dev.o8o1o5.catchTheTail.application.item.Textures_CatchTheTail;
+import dev.o8o1o5.catchTheTail.adapter.listener.SupplyCrateListener;
 import org.bukkit.*;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.ShapelessRecipe;
@@ -18,6 +19,7 @@ public final class CatchTheTail extends JavaPlugin {
     // 이제 개별 매니저 대신 전체를 총괄하는 GameManager 하나만 둡니다. (숲의 뿌리)
     private GameManager gameManager;
     private Textures_CatchTheTail itemManager;
+    private PlayerManager playerManager; // Add PlayerManager
 
     @Override
     public void onEnable() {
@@ -26,13 +28,14 @@ public final class CatchTheTail extends JavaPlugin {
         this.itemManager = new Textures_CatchTheTail();
         itemManager.onRegister();
         MyTexturesAPI.registerModule(itemManager);
+        this.playerManager = new PlayerManager(this); // Initialize PlayerManager
 
         // 2. 이벤트 리스너 등록 (신경망 연결)
         getServer().getPluginManager().registerEvents(new GameListener(this), this);
         getServer().getPluginManager().registerEvents(new PortalListener(), this);
         getServer().getPluginManager().registerEvents(new ItemListener(this), this);
         getServer().getPluginManager().registerEvents(new SupplyCrateListener(this), this);
-        getServer().getPluginManager().registerEvents(new DeathListener(this), this);
+
 
         // 3. 명령어 등록
         getCommand("꼬리잡기").setExecutor(new GameCommand(this));
@@ -42,11 +45,9 @@ public final class CatchTheTail extends JavaPlugin {
         new BukkitRunnable() {
             @Override
             public void run() {
-                if (gameManager.getPrisonManager() != null) {
-                    gameManager.getPrisonManager().tick();
-                }
+                gameManager.tick();
             }
-        }.runTaskTimer(this, 0L, 20L);
+        }.runTaskTimer(this, 0L, 5L); // Run every 5 ticks (0.25s) for the Master Tick system
 
         // BorderSyncTask는 이제 GameManager에서 게임 시작 시 직접 스케줄링합니다.
         World world = Bukkit.getWorld("world");
@@ -81,6 +82,10 @@ public final class CatchTheTail extends JavaPlugin {
 
     public Textures_CatchTheTail getItemManager() {
         return itemManager;
+    }
+
+    public PlayerManager getPlayerManager() {
+        return playerManager;
     }
 
     @Override

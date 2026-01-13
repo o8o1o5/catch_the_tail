@@ -1,0 +1,386 @@
+package dev.o8o1o5.catchTheTail.application.game;
+
+import dev.o8o1o5.catchTheTail.CatchTheTail;
+import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
+import dev.o8o1o5.catchTheTail.application.prison.PrisonManager;
+import dev.o8o1o5.catchTheTail.application.target.TargetManager;
+import dev.o8o1o5.catchTheTail.domain.game.GameState;
+import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
+import dev.o8o1o5.catchTheTail.domain.player.PlayerRole;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+public class GameManager {
+    private final CatchTheTail plugin;
+    private final PlayerManager playerManager;
+    private GameSession activeGameSession; // Manage active game session
+
+    public enum StartGameResult {
+        SUCCESS,
+        NOT_ENOUGH_PLAYERS,
+        ALREADY_IN_PROGRESS
+    }
+
+    public GameManager(CatchTheTail plugin) {
+        this.plugin = plugin;
+        this.playerManager = plugin.getPlayerManager();
+        this.activeGameSession = null; // No game active initially
+    }
+
+    public StartGameResult startLobbyGame() {
+        if (isGameInProgress()) {
+            return StartGameResult.ALREADY_IN_PROGRESS;
+        }
+
+        List<UUID> playerUuids = playerManager.getAllGamePlayers().stream()
+                .filter(gp -> gp.isOnline() && gp.getRole() == PlayerRole.LOBBY)
+                .map(GamePlayer::getPlayerUuid)
+                .collect(Collectors.toList());
+
+        if (playerUuids.size() < 2) {
+            return StartGameResult.NOT_ENOUGH_PLAYERS;
+        }
+
+        startGame(playerUuids);
+        return StartGameResult.SUCCESS;
+    }
+
+    public void startGame(List<UUID> playerUuids) {
+        if (activeGameSession != null && activeGameSession.isGameInProgress()) {
+            activeGameSession.stopGame(); // Stop any ongoing game
+        }
+        this.activeGameSession = new GameSession(plugin, playerManager); // Create new session
+        this.activeGameSession.startGame(playerUuids);
+    }
+
+    public void tick() {
+        if (activeGameSession != null) {
+            activeGameSession.tick();
+        }
+    }
+
+    public void stopGame() {
+        if (activeGameSession != null) {
+            activeGameSession.stopGame();
+            this.activeGameSession = null; // Clear the session
+        }
+    }
+
+    public void handleTargetInheritance(UUID killerId, UUID victimId) {
+        if (activeGameSession != null) {
+            activeGameSession.handleTargetInheritance(killerId, victimId);
+        }
+    }
+
+    public void startShowdown() {
+        if (activeGameSession != null) {
+            activeGameSession.startShowdown();
+        }
+    }
+
+    public Location getRandomSafeLocation() {
+        if (activeGameSession != null) {
+            return activeGameSession.getRandomSafeLocation();
+        }
+        return null; // Or throw exception, or default safe location
+    }
+
+    public double getCurrentBorderSize() {
+        if (activeGameSession != null) {
+            return activeGameSession.getCurrentBorderSize();
+        }
+        return 10000.0; // Default if no game active
+    }
+
+    public boolean isGameInProgress() {
+        return activeGameSession != null && activeGameSession.isGameInProgress();
+    }
+
+    public void forceStartGame(UUID playerUuid) {
+        if (activeGameSession == null || !activeGameSession.isGameInProgress()) {
+            // If no game is running, start a new one with just this player
+            List<UUID> playerUuids = new java.util.ArrayList<>();
+            playerUuids.add(playerUuid);
+            startGame(playerUuids);
+        } else {
+            // If a game is running, maybe add this player? Or log an error.
+            // For now, consistent with original, just start new if none.
+            // If you want to add to existing game, GameSession would need an addPlayer method.
+            plugin.getLogger().warning("forceStartGame: Cannot force start, a game is already in progress. Consider adding player to active session logic.");
+        }
+    }
+
+    public void handlePlayerDeath(GamePlayer victimGamePlayer, GamePlayer killerGamePlayer) {
+        if (!isGameInProgress() || victimGamePlayer == null) {
+            return;
+        }
+
+        GameSession activeSession = getActiveGameSession();
+        if (activeSession == null) {
+            plugin.getLogger().warning("handlePlayerDeath: Game is marked as in progress, but no active session found.");
+            return;
+        }
+
+        // Natural Death or Non-Game-Player Killer
+        if (killerGamePlayer == null) {
+            Bukkit.broadcastMessage("§7[사망] §f" + victimGamePlayer.getBukkitPlayer().getName() + "님이 자연사했습니다.");
+            applyItemPenalty(victimGamePlayer);
+            victimGamePlayer.sendMessage("§c자연사하여 감옥에 1분간 갇혔습니다.");
+            activeSession.getPrisonManager().addPrisoner(victimGamePlayer.getPlayerUuid(), 60);
+            return; // Early exit for natural death
+        }
+
+
+        // Player-on-Player Kill
+        UUID hunterTargetId = activeSession.getTargetManager().getTarget(killerGamePlayer.getPlayerUuid());
+
+        // Correct Kill
+        if (victimGamePlayer.getPlayerUuid().equals(hunterTargetId)) {
+            String killerName = killerGamePlayer.isOnline() ? killerGamePlayer.getBukkitPlayer().getName() : Bukkit.getOfflinePlayer(killerGamePlayer.getPlayerUuid()).getName();
+            String victimName = victimGamePlayer.isOnline() ? victimGamePlayer.getBukkitPlayer().getName() : Bukkit.getOfflinePlayer(victimGamePlayer.getPlayerUuid()).getName();
+            Bukkit.broadcastMessage("§a[사냥] §f" + killerName + "님이 타겟 " + victimName + " 님을 사냥했습니다!");
+            activeSession.handleTargetInheritance(killerGamePlayer.getPlayerUuid(), victimGamePlayer.getPlayerUuid());
+        }
+        // Wrong Kill
+        else {
+            String killerName = killerGamePlayer.isOnline() ? killerGamePlayer.getBukkitPlayer().getName() : Bukkit.getOfflinePlayer(killerGamePlayer.getPlayerUuid()).getName();
+            Bukkit.broadcastMessage("§c[범죄] §f" + killerName + "님이 엉뚱한 사람을 죽였습니다!");
+
+            // Penalize Killer
+            activeSession.getPrisonManager().addPrisoner(killerGamePlayer.getPlayerUuid(), 180);
+            if (killerGamePlayer.isOnline()) {
+                Player bukkitKiller = killerGamePlayer.getBukkitPlayer();
+                AttributeInstance maxHealth = bukkitKiller.getAttribute(Attribute.MAX_HEALTH);
+                if (maxHealth != null) {
+                    double newHealth = Math.max(4.0, maxHealth.getBaseValue() - 4.0); // Min health 2 hearts
+                    maxHealth.setBaseValue(newHealth);
+                    killerGamePlayer.sendMessage("§c[패널티] §f잘못된 살인으로 최대 체력이 영구적으로 감소했습니다.");
+                }
+                applyItemPenalty(killerGamePlayer);
+            }
+
+            // Protect Victim
+            victimGamePlayer.sendMessage("§e잘못된 살인을 당해 아이템이 보존되어 즉시 부활합니다.");
+        }
+    }
+
+    public void useCompassOfHatred(GamePlayer hunterGamePlayer, boolean isSacrifice, ItemStack compassItem) {
+        if (!isGameInProgress() || hunterGamePlayer == null || !hunterGamePlayer.isOnline()) {
+            return;
+        }
+
+        UUID targetUUID = getTargetManager().getTarget(hunterGamePlayer.getPlayerUuid());
+        if (targetUUID == null) {
+            hunterGamePlayer.sendMessage("§e추적할 타겟이 없습니다.");
+            return;
+        }
+
+        GamePlayer targetGamePlayer = playerManager.getGamePlayer(targetUUID);
+        Player bukkitHunter = hunterGamePlayer.getBukkitPlayer();
+        if (targetGamePlayer == null || !targetGamePlayer.isOnline() || !bukkitHunter.getWorld().equals(targetGamePlayer.getBukkitPlayer().getWorld())) {
+            hunterGamePlayer.sendMessage("§c타겟을 찾을 수 없거나 다른 차원에 있습니다.");
+            return;
+        }
+        Player bukkitTarget = targetGamePlayer.getBukkitPlayer();
+        long currentTime = System.currentTimeMillis();
+
+        if (isSacrifice) {
+            bukkitTarget.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 200, 0)); // 10초
+            compassItem.setAmount(compassItem.getAmount() - 1);
+            bukkitHunter.playSound(bukkitHunter.getLocation(), Sound.ENTITY_ITEM_BREAK, 1.0f, 1.0f);
+            hunterGamePlayer.sendMessage("§b[특수] §f나침반을 파괴하여 타겟(" + bukkitTarget.getName() + ")에게 10초간 발광 효과를 부여했습니다!");
+            targetGamePlayer.sendMessage("§c[경고] §f추격자가 나침반을 파괴하여 당신의 위치를 10초간 드러냅니다!");
+        } else {
+            if (currentTime < hunterGamePlayer.getCompassCooldownEnd()) {
+                long remainingSeconds = (hunterGamePlayer.getCompassCooldownEnd() - currentTime) / 1000;
+                hunterGamePlayer.sendMessage("§e나침반 재사용 대기시간: " + remainingSeconds + "초");
+                return;
+            }
+
+            bukkitHunter.setCompassTarget(bukkitTarget.getLocation());
+
+            if (targetGamePlayer.isJudged()) {
+                hunterGamePlayer.sendMessage("§e[정보] §f타겟 " + bukkitTarget.getName() + "님은 현재 '심판' 상태이므로 추적 경고를 받지 않습니다.");
+            } else {
+                int distance = (int) bukkitHunter.getLocation().distance(bukkitTarget.getLocation());
+                hunterGamePlayer.sendMessage("§a나침반이 타겟(" + bukkitTarget.getName() + ")을 가리킵니다. [거리: " + distance + "m]");
+                bukkitHunter.playSound(bukkitHunter.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.2f);
+                targetGamePlayer.sendMessage("§6[경고] §f누군가 당신을 추적했습니다!");
+            }
+
+            long cooldownDurationMillis = hunterGamePlayer.hasPactOfLife() ? 10 * 1000 : 30 * 1000;
+            if (hunterGamePlayer.hasPactOfLife()) {
+                hunterGamePlayer.sendMessage("§d[생명의 계약] §f나침반의 재사용 대기시간이 10초로 감소했습니다.");
+            }
+            hunterGamePlayer.setCompassCooldownEnd(currentTime + cooldownDurationMillis);
+        }
+    }
+
+    public void useLanceOfRetribution(GamePlayer userGamePlayer, ItemStack lanceItem) {
+        if (!isGameInProgress() || userGamePlayer == null || !userGamePlayer.isOnline()) {
+            return;
+        }
+
+        long currentTime = System.currentTimeMillis();
+        if (currentTime < userGamePlayer.getLanceCooldownEnd()) {
+            long remainingSeconds = (userGamePlayer.getLanceCooldownEnd() - currentTime) / 1000;
+            userGamePlayer.sendMessage("§e'심판의 창' 재사용 대기시간: " + remainingSeconds + "초");
+            return;
+        }
+
+        UUID targetUUID = getTargetManager().getTarget(userGamePlayer.getPlayerUuid());
+        if (targetUUID == null) {
+            userGamePlayer.sendMessage("§c추적할 타겟이 없습니다.");
+            return;
+        }
+
+        GamePlayer targetGamePlayer = playerManager.getGamePlayer(targetUUID);
+        Player bukkitUser = userGamePlayer.getBukkitPlayer();
+        if (targetGamePlayer == null || !targetGamePlayer.isOnline() || !bukkitUser.getWorld().equals(targetGamePlayer.getBukkitPlayer().getWorld())) {
+            userGamePlayer.sendMessage("§c타겟을 찾을 수 없거나 다른 차원에 있습니다.");
+            return;
+        }
+        Player bukkitTarget = targetGamePlayer.getBukkitPlayer();
+
+        targetGamePlayer.setJudged(true);
+        bukkitTarget.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 200, 1));
+        bukkitTarget.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 200, 0));
+
+        userGamePlayer.sendMessage("§b[심판] §f타겟 " + bukkitTarget.getName() + "님에게 10초간 '심판' 효과를 부여했습니다!");
+        targetGamePlayer.sendMessage("§c[경고] §f당신은 " + bukkitUser.getName() + "님의 '심판'을 받아 10초간 추적당하지 않습니다!");
+
+        final double dedicatedHP = 10.0;
+        AttributeInstance maxHealth = bukkitUser.getAttribute(Attribute.MAX_HEALTH);
+        if (maxHealth != null) {
+            double newMaxHealth = Math.max(2.0, maxHealth.getBaseValue() - dedicatedHP);
+            maxHealth.setBaseValue(newMaxHealth);
+            bukkitUser.setHealth(Math.min(bukkitUser.getHealth(), newMaxHealth));
+
+            addPactOfLifePlayer(userGamePlayer.getPlayerUuid(), targetUUID, dedicatedHP, targetGamePlayer.getPlayerUuid());
+
+            bukkitUser.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, Integer.MAX_VALUE, 0));
+            bukkitUser.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, Integer.MAX_VALUE, 0));
+
+            userGamePlayer.sendMessage("§d[생명의 계약] §f최대 체력이 " + (dedicatedHP / 2.0) + "칸 감소하고 '" + bukkitTarget.getName() + "'님과 '생명의 계약'을 맺었습니다.");
+            bukkitUser.playSound(bukkitUser.getLocation(), Sound.ENTITY_ILLUSIONER_PREPARE_BLINDNESS, 1.0f, 0.5f);
+        } else {
+            userGamePlayer.sendMessage("§c[오류] §f최대 체력 속성을 찾을 수 없어 '생명의 계약'을 맺을 수 없습니다.");
+        }
+
+        userGamePlayer.setLanceCooldownEnd(currentTime + 5 * 1000);
+        lanceItem.setAmount(lanceItem.getAmount() - 1);
+    }
+
+    private void applyItemPenalty(GamePlayer gamePlayer) {
+        if (!gamePlayer.isOnline()) {
+            plugin.getLogger().info("applyItemPenalty: Player " + gamePlayer.getPlayerUuid() + " is offline, cannot apply item penalty.");
+            return;
+        }
+        PlayerInventory inventory = gamePlayer.getBukkitPlayer().getInventory();
+        for (int i = 0; i < 36; i++) { // Main inventory slots 0-35
+            ItemStack item = inventory.getItem(i);
+            if (item == null || item.getType() == Material.AIR) {
+                continue;
+            }
+
+            String typeName = item.getType().name();
+            if (!(typeName.endsWith("_SWORD") || typeName.endsWith("_AXE") || typeName.endsWith("_PICKAXE"))) {
+                inventory.setItem(i, null);
+            }
+        }
+        gamePlayer.sendMessage("§c[패널티] §f도끼, 곡괭이, 검을 제외한 모든 아이템이 소멸되었습니다.");
+    }
+
+    public void addPactOfLifePlayer(UUID playerUuid, UUID pactTargetUuid, double dedicatedHp, UUID judgedPlayerUuid) {
+        if (activeGameSession != null) {
+            activeGameSession.addPactOfLifePlayer(playerUuid, pactTargetUuid, dedicatedHp, judgedPlayerUuid);
+        }
+    }
+
+    public void removePactOfLifePlayer(UUID playerUuid) {
+        if (activeGameSession != null) {
+            activeGameSession.removePactOfLifePlayer(playerUuid);
+        }
+    }
+
+    public GameSession.PactOfLifeData getPactOfLifeData(UUID playerUuid) { // Note: PactOfLifeData is now GameSession.PactOfLifeData
+        if (activeGameSession != null) {
+            return activeGameSession.getPactOfLifeData(playerUuid);
+        }
+        return null;
+    }
+
+    public boolean isPlayerUnderPact(UUID playerUuid) {
+        if (activeGameSession != null) {
+            return activeGameSession.isPlayerUnderPact(playerUuid);
+        }
+        return false;
+    }
+
+    // No longer private, as it might be needed by GameListener
+    // It is now private in GameSession
+    // GameListener will call GameManager's version, so GameManager needs to expose it or delegate.
+    // For now, I will remove this public wrapper, as it was private in GameManager originally
+    // and GameSession now has a private removePactEffects(GamePlayer)
+    // If GameListener still needs removePactEffects, it needs to be made public in GameSession or a new delegation here.
+
+    // --- Supply Crate Methods ---
+    public void addSupplyCrate(Location loc) {
+        if (activeGameSession != null) {
+            activeGameSession.addSupplyCrate(loc);
+        }
+    }
+
+    public boolean isSupplyCrate(Location loc) {
+        if (activeGameSession != null) {
+            return activeGameSession.isSupplyCrate(loc);
+        }
+        return false;
+    }
+
+    public void removeSupplyCrateStructure(Location loc) {
+        if (activeGameSession != null) {
+            activeGameSession.removeSupplyCrateStructure(loc);
+        }
+    }
+
+    // Getters for Managers (delegated to active session)
+    public TargetManager getTargetManager() {
+        if (activeGameSession != null) {
+            return activeGameSession.getTargetManager();
+        }
+        return null;
+    }
+
+    public PrisonManager getPrisonManager() {
+        if (activeGameSession != null) {
+            return activeGameSession.getPrisonManager();
+        }
+        return null;
+    }
+
+    public boolean isShowdownActive() {
+        if (activeGameSession != null) {
+            return activeGameSession.isShowdownActive();
+        }
+        return false;
+    }
+    
+    // Getter for activeGameSession to allow other components to interact directly
+    public GameSession getActiveGameSession() {
+        return activeGameSession;
+    }
+}
