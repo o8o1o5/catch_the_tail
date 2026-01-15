@@ -7,7 +7,8 @@ import dev.o8o1o5.catchTheTail.adapter.listener.ItemListener;
 import dev.o8o1o5.catchTheTail.application.game.GameManager;
 import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
 import dev.o8o1o5.myTextures.api.MyTexturesAPI;
-import dev.o8o1o5.catchTheTail.application.item.Textures_CatchTheTail;
+import dev.o8o1o5.catchTheTail.application.item.ItemConstants; // Added import
+import dev.o8o1o5.catchTheTail.application.item.ItemManager;
 import dev.o8o1o5.catchTheTail.adapter.listener.SupplyCrateListener;
 import org.bukkit.*;
 import org.bukkit.inventory.ItemStack;
@@ -18,14 +19,14 @@ import org.bukkit.scheduler.BukkitRunnable;
 public final class CatchTheTail extends JavaPlugin {
     // 이제 개별 매니저 대신 전체를 총괄하는 GameManager 하나만 둡니다. (숲의 뿌리)
     private GameManager gameManager;
-    private Textures_CatchTheTail itemManager;
+    private ItemManager itemManager;
     private PlayerManager playerManager; // Add PlayerManager
 
     @Override
     public void onEnable() {
         // 1. 게임의 모든 데이터를 관리하는 매니저 초기화
         this.gameManager = new GameManager(this);
-        this.itemManager = new Textures_CatchTheTail();
+        this.itemManager = new ItemManager(this); // Modified to pass plugin instance
         itemManager.onRegister();
         MyTexturesAPI.registerModule(itemManager);
         this.playerManager = new PlayerManager(this); // Initialize PlayerManager
@@ -41,7 +42,6 @@ public final class CatchTheTail extends JavaPlugin {
         getCommand("꼬리잡기").setExecutor(new GameCommand(this));
 
         // 4. 1초마다 반복되는 게임 루프 (심장 박동)
-        // 기존 BorderSyncTask 대신 메인에서 직접 스케줄러를 돌려 PrisonManager의 시간을 깎습니다.
         new BukkitRunnable() {
             @Override
             public void run() {
@@ -60,7 +60,7 @@ public final class CatchTheTail extends JavaPlugin {
         }
 
         // 증오의 나침반 레시피 추가
-        ItemStack compassOfHatred = itemManager.createItem(Textures_CatchTheTail.COMPASS_OF_HATRED, 1);
+        ItemStack compassOfHatred = itemManager.createItem(ItemConstants.COMPASS_OF_HATRED_ID, 1); // Modified to use ItemConstants
         if (compassOfHatred != null) {
             NamespacedKey key = new NamespacedKey(this, "compass_of_hatred_recipe");
             ShapelessRecipe recipe = new ShapelessRecipe(key, compassOfHatred);
@@ -80,7 +80,7 @@ public final class CatchTheTail extends JavaPlugin {
         return gameManager;
     }
 
-    public Textures_CatchTheTail getItemManager() {
+    public ItemManager getItemManager() {
         return itemManager;
     }
 

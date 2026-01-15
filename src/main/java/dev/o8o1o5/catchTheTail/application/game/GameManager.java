@@ -2,7 +2,6 @@ package dev.o8o1o5.catchTheTail.application.game;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail;
 import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
-import dev.o8o1o5.catchTheTail.application.prison.PrisonManager;
 import dev.o8o1o5.catchTheTail.application.target.TargetManager;
 import dev.o8o1o5.catchTheTail.domain.game.GameState;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
@@ -62,7 +61,7 @@ public class GameManager {
         if (activeGameSession != null && activeGameSession.isGameInProgress()) {
             activeGameSession.stopGame(); // Stop any ongoing game
         }
-        this.activeGameSession = new GameSession(plugin, playerManager); // Create new session
+        this.activeGameSession = new GameSession(plugin, playerManager, plugin.getItemManager()); // Create new session
         this.activeGameSession.startGame(playerUuids);
     }
 
@@ -85,24 +84,11 @@ public class GameManager {
         }
     }
 
-    public void startShowdown() {
-        if (activeGameSession != null) {
-            activeGameSession.startShowdown();
-        }
-    }
-
     public Location getRandomSafeLocation() {
         if (activeGameSession != null) {
             return activeGameSession.getRandomSafeLocation();
         }
         return null; // Or throw exception, or default safe location
-    }
-
-    public double getCurrentBorderSize() {
-        if (activeGameSession != null) {
-            return activeGameSession.getCurrentBorderSize();
-        }
-        return 10000.0; // Default if no game active
     }
 
     public boolean isGameInProgress() {
@@ -137,9 +123,7 @@ public class GameManager {
         // Natural Death or Non-Game-Player Killer
         if (killerGamePlayer == null) {
             Bukkit.broadcastMessage("§7[사망] §f" + victimGamePlayer.getBukkitPlayer().getName() + "님이 자연사했습니다.");
-            applyItemPenalty(victimGamePlayer);
-            victimGamePlayer.sendMessage("§c자연사하여 감옥에 1분간 갇혔습니다.");
-            activeSession.getPrisonManager().addPrisoner(victimGamePlayer.getPlayerUuid(), 60);
+            applyItemPenalty(victimGamePlayer); // Clear all items and re-give starting kit
             return; // Early exit for natural death
         }
 
@@ -159,18 +143,23 @@ public class GameManager {
             String killerName = killerGamePlayer.isOnline() ? killerGamePlayer.getBukkitPlayer().getName() : Bukkit.getOfflinePlayer(killerGamePlayer.getPlayerUuid()).getName();
             Bukkit.broadcastMessage("§c[범죄] §f" + killerName + "님이 엉뚱한 사람을 죽였습니다!");
 
-            // Penalize Killer
-            activeSession.getPrisonManager().addPrisoner(killerGamePlayer.getPlayerUuid(), 180);
+            // Penalize Killer with debuffs and max health reduction
             if (killerGamePlayer.isOnline()) {
                 Player bukkitKiller = killerGamePlayer.getBukkitPlayer();
+                // Debuffs on the spot for 10 seconds
+                bukkitKiller.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 20 * 10, 0)); // Blindness for 10s
+                bukkitKiller.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 20 * 10, 4)); // Slowness V for 10s
+
+                // Reduce max health by 4.0
                 AttributeInstance maxHealth = bukkitKiller.getAttribute(Attribute.MAX_HEALTH);
                 if (maxHealth != null) {
-                    double newHealth = Math.max(4.0, maxHealth.getBaseValue() - 4.0); // Min health 2 hearts
+                    double newHealth = Math.max(2.0, maxHealth.getBaseValue() - 4.0); // Min health 1 heart
                     maxHealth.setBaseValue(newHealth);
-                    killerGamePlayer.sendMessage("§c[패널티] §f잘못된 살인으로 최대 체력이 영구적으로 감소했습니다.");
+                    killerGamePlayer.sendMessage("§c[패널티] §f잘못된 살인으로 최대 체력이 4 감소했습니다.");
                 }
-                applyItemPenalty(killerGamePlayer);
+                killerGamePlayer.sendMessage("§c[패널티] §f잘못된 살인으로 10초간 속박, 실명 효과를 받습니다!");
             }
+            applyItemPenalty(killerGamePlayer); // This call remains for wrong kills.
 
             // Protect Victim
             victimGamePlayer.sendMessage("§e잘못된 살인을 당해 아이템이 보존되어 즉시 부활합니다.");
@@ -289,19 +278,10 @@ public class GameManager {
             plugin.getLogger().info("applyItemPenalty: Player " + gamePlayer.getPlayerUuid() + " is offline, cannot apply item penalty.");
             return;
         }
-        PlayerInventory inventory = gamePlayer.getBukkitPlayer().getInventory();
-        for (int i = 0; i < 36; i++) { // Main inventory slots 0-35
-            ItemStack item = inventory.getItem(i);
-            if (item == null || item.getType() == Material.AIR) {
-                continue;
-            }
-
-            String typeName = item.getType().name();
-            if (!(typeName.endsWith("_SWORD") || typeName.endsWith("_AXE") || typeName.endsWith("_PICKAXE"))) {
-                inventory.setItem(i, null);
-            }
-        }
-        gamePlayer.sendMessage("§c[패널티] §f도끼, 곡괭이, 검을 제외한 모든 아이템이 소멸되었습니다.");
+        Player player = gamePlayer.getBukkitPlayer();
+        player.getInventory().clear();
+        activeGameSession.giveStartingKit(gamePlayer); // Now giveStartingKit is public in GameSession
+        gamePlayer.sendMessage("§c[패널티] §f모든 아이템이 소멸되었으며, 새 키트가 지급되었습니다.");
     }
 
     public void addPactOfLifePlayer(UUID playerUuid, UUID pactTargetUuid, double dedicatedHp, UUID judgedPlayerUuid) {
@@ -330,33 +310,6 @@ public class GameManager {
         return false;
     }
 
-    // No longer private, as it might be needed by GameListener
-    // It is now private in GameSession
-    // GameListener will call GameManager's version, so GameManager needs to expose it or delegate.
-    // For now, I will remove this public wrapper, as it was private in GameManager originally
-    // and GameSession now has a private removePactEffects(GamePlayer)
-    // If GameListener still needs removePactEffects, it needs to be made public in GameSession or a new delegation here.
-
-    // --- Supply Crate Methods ---
-    public void addSupplyCrate(Location loc) {
-        if (activeGameSession != null) {
-            activeGameSession.addSupplyCrate(loc);
-        }
-    }
-
-    public boolean isSupplyCrate(Location loc) {
-        if (activeGameSession != null) {
-            return activeGameSession.isSupplyCrate(loc);
-        }
-        return false;
-    }
-
-    public void removeSupplyCrateStructure(Location loc) {
-        if (activeGameSession != null) {
-            activeGameSession.removeSupplyCrateStructure(loc);
-        }
-    }
-
     // Getters for Managers (delegated to active session)
     public TargetManager getTargetManager() {
         if (activeGameSession != null) {
@@ -365,20 +318,6 @@ public class GameManager {
         return null;
     }
 
-    public PrisonManager getPrisonManager() {
-        if (activeGameSession != null) {
-            return activeGameSession.getPrisonManager();
-        }
-        return null;
-    }
-
-    public boolean isShowdownActive() {
-        if (activeGameSession != null) {
-            return activeGameSession.isShowdownActive();
-        }
-        return false;
-    }
-    
     // Getter for activeGameSession to allow other components to interact directly
     public GameSession getActiveGameSession() {
         return activeGameSession;

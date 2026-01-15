@@ -17,11 +17,6 @@ public class GamePlayer {
     private boolean isJudged;
     private boolean hasPactOfLife;
 
-    // PrisonManager related states
-    private boolean isInPrison;
-    private long prisonEndTime; // Timestamp when prison ends
-    private GameMode originalGameMode; // Add this field
-
     // ItemListener related cooldowns
     private long compassCooldownEnd; // Timestamp when compass cooldown ends
     private long lanceCooldownEnd;   // Timestamp when lance cooldown ends
@@ -35,12 +30,9 @@ public class GamePlayer {
         this.role = PlayerRole.LOBBY; // Default role
         this.isJudged = false;
         this.hasPactOfLife = false;
-        this.isInPrison = false;
-        this.prisonEndTime = 0;
         this.compassCooldownEnd = 0;
         this.lanceCooldownEnd = 0;
         this.proximityWarningCooldownEnd = 0;
-        this.originalGameMode = (bukkitPlayer != null) ? bukkitPlayer.getGameMode() : GameMode.SURVIVAL; // Initialize
     }
 
     public UUID getPlayerUuid() {
@@ -81,30 +73,6 @@ public class GamePlayer {
 
     public void setHasPactOfLife(boolean hasPactOfLife) {
         this.hasPactOfLife = hasPactOfLife;
-    }
-
-    public boolean isInPrison() {
-        return isInPrison;
-    }
-
-    public void setInPrison(boolean inPrison) {
-        isInPrison = inPrison;
-    }
-
-    public long getPrisonEndTime() {
-        return prisonEndTime;
-    }
-
-    public void setPrisonEndTime(long prisonEndTime) {
-        this.prisonEndTime = prisonEndTime;
-    }
-
-    public GameMode getOriginalGameMode() {
-        return originalGameMode;
-    }
-
-    public void setOriginalGameMode(GameMode originalGameMode) {
-        this.originalGameMode = originalGameMode;
     }
 
     public long getCompassCooldownEnd() {

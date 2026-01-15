@@ -19,24 +19,6 @@ public class SupplyCrateListener implements Listener {
 
     @EventHandler
     public void onInventoryClose(InventoryCloseEvent event) {
-        GameManager gameManager = plugin.getGameManager();
-        if (!gameManager.isGameInProgress()) {
-            return;
-        }
 
-        Inventory inv = event.getInventory();
-        if (inv.getHolder() instanceof Chest) {
-            Chest chest = (Chest) inv.getHolder();
-            Location loc = chest.getLocation();
-
-            // Check if this is a tracked supply crate
-            if (gameManager.isSupplyCrate(loc)) {
-                // Check if the inventory is empty
-                if (inv.isEmpty()) {
-                    gameManager.removeSupplyCrateStructure(loc);
-                    event.getPlayer().sendMessage("§b[보급] §f보급 상자가 비어있어, 구조물이 해체됩니다.");
-                }
-            }
-        }
     }
 }

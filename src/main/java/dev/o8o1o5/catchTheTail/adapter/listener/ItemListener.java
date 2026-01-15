@@ -1,10 +1,12 @@
 package dev.o8o1o5.catchTheTail.adapter.listener;
 
+import dev.o8o1o5.catchTheTail.application.item.ItemConstants;
+
 import dev.o8o1o5.catchTheTail.CatchTheTail;
 import dev.o8o1o5.catchTheTail.application.game.GameManager;
 import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
-import dev.o8o1o5.catchTheTail.application.item.Textures_CatchTheTail;
+import dev.o8o1o5.catchTheTail.application.item.ItemManager;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -20,6 +22,7 @@ public class ItemListener implements Listener {
     public ItemListener(CatchTheTail plugin) {
         this.plugin = plugin;
         this.playerManager = plugin.getPlayerManager();
+
         this.gameManager = plugin.getGameManager();
     }
 
@@ -31,7 +34,7 @@ public class ItemListener implements Listener {
 
         Player bukkitPlayer = event.getPlayer();
         ItemStack item = bukkitPlayer.getInventory().getItemInMainHand();
-        ItemStack compassOfHatredRef = plugin.getItemManager().createItem(Textures_CatchTheTail.COMPASS_OF_HATRED, 1);
+        ItemStack compassOfHatredRef = plugin.getItemManager().createItem(ItemConstants.COMPASS_OF_HATRED_ID, 1);
 
         if (compassOfHatredRef != null && item.isSimilar(compassOfHatredRef)) {
             GamePlayer gamePlayer = playerManager.getGamePlayer(bukkitPlayer.getUniqueId());
@@ -47,7 +50,7 @@ public class ItemListener implements Listener {
 
         Player bukkitPlayer = event.getPlayer();
         ItemStack item = bukkitPlayer.getInventory().getItemInMainHand();
-        ItemStack lanceOfRetributionRef = plugin.getItemManager().createItem(Textures_CatchTheTail.LANCE_OF_RETRIBUTION, 1);
+        ItemStack lanceOfRetributionRef = plugin.getItemManager().createItem(ItemConstants.LANCE_OF_RETRIBUTION_ID, 1);
 
         if (lanceOfRetributionRef != null && item.isSimilar(lanceOfRetributionRef)) {
             event.setCancelled(true); // Prevent default item use (e.g., eating if it were food)

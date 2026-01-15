@@ -76,45 +76,7 @@ public class GameCommand implements CommandExecutor {
                 gameManager.stopGame();
                 Bukkit.broadcastMessage(String.format(CommandConstants.MSG_GAME_STOPPED_BY_ADMIN, sender.getName()));
                 return true;
-            } else if (args[0].equalsIgnoreCase(CommandConstants.ARG_PRISON)) {
-                if (!sender.hasPermission(CommandConstants.PERM_ADMIN)) {
-                    sender.sendMessage(CommandConstants.MSG_NO_PERMISSION);
-                    return true;
-                }
-                if (args.length < 3) {
-                    sender.sendMessage(CommandConstants.USAGE_PRISON);
-                    return true;
-                }
 
-                @SuppressWarnings("deprecation")
-                UUID targetUuid = Bukkit.getOfflinePlayer(args[1]).getUniqueId();
-                GamePlayer targetGamePlayer = playerManager.getGamePlayer(targetUuid);
-
-                if (targetGamePlayer == null || !targetGamePlayer.isOnline()) {
-                    sender.sendMessage(String.format(CommandConstants.MSG_PLAYER_NOT_FOUND_OR_OFFLINE, args[1]));
-                    return true;
-                }
-
-                int duration;
-                try {
-                    duration = Integer.parseInt(args[2]);
-                    if (duration <= 0) {
-                        sender.sendMessage(CommandConstants.MSG_TIME_MUST_BE_POSITIVE);
-                        return true;
-                    }
-                } catch (NumberFormatException e) {
-                    sender.sendMessage(CommandConstants.MSG_INVALID_TIME);
-                    return true;
-                }
-
-                GameSession activeSession = gameManager.getActiveGameSession();
-                if (activeSession == null) {
-                    sender.sendMessage(CommandConstants.MSG_GAME_NOT_IN_PROGRESS);
-                    return true;
-                }
-                activeSession.getPrisonManager().addPrisoner(targetGamePlayer.getPlayerUuid(), duration);
-                sender.sendMessage(String.format(CommandConstants.MSG_PLAYER_IMPRISONED, targetGamePlayer.getBukkitPlayer().getName(), duration));
-                return true;
             }
         }
 

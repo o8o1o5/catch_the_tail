@@ -48,42 +48,36 @@ public class GameListener implements Listener {
 
 
         // --- Handle event-specific outcomes that require the 'event' object ---
+        // Determine if it's a wrong kill (same logic as before)
         UUID hunterTargetId = null;
         if (killerGamePlayer != null && gameManager.getActiveGameSession() != null) {
             hunterTargetId = gameManager.getActiveGameSession().getTargetManager().getTarget(killerGamePlayer.getPlayerUuid());
         }
-
-        // Case 1: Natural Death or non-player killer
-        // Case 2: Wrong Kill
         boolean isWrongKill = killerGamePlayer != null && !victimGamePlayer.getPlayerUuid().equals(hunterTargetId);
 
-        if (killerGamePlayer == null || isWrongKill) {
-            event.getDrops().clear();
-            event.setKeepInventory(true);
-            event.setKeepLevel(true);
+        // Always clear drops, keep inventory, and keep level for all death types.
+        event.getDrops().clear();
+        event.setKeepInventory(true);
+        event.setKeepLevel(true);
 
-            // Respawn logic must be handled here because it needs the plugin instance for the scheduler
-            // and is a direct consequence of the death event itself.
+        // Respawn logic for natural deaths and wrong kills.
+        // Correct kills lead to SPECTATOR mode, handled in GameSession.
+        if (killerGamePlayer == null || isWrongKill) { // If natural death or wrong kill
             new BukkitRunnable() {
                 @Override
                 public void run() {
                     if (victimGamePlayer.isOnline()) {
                         victimGamePlayer.getBukkitPlayer().spigot().respawn();
-
-                        // For wrong kills, teleport to a safe place. For natural death, they go to prison.
-                        if (isWrongKill) {
-                            Location safeLocation = gameManager.getRandomSafeLocation();
-                            if (safeLocation == null) {
-                                safeLocation = Bukkit.getWorlds().get(0).getSpawnLocation();
-                            }
-                            victimGamePlayer.teleport(safeLocation);
-                            victimGamePlayer.setGameMode(GameMode.SURVIVAL);
+                        Location safeLocation = gameManager.getRandomSafeLocation();
+                        if (safeLocation == null) {
+                            safeLocation = Bukkit.getWorlds().get(0).getSpawnLocation();
                         }
+                        victimGamePlayer.teleport(safeLocation);
+                        victimGamePlayer.setGameMode(GameMode.SURVIVAL); // Ensure they are in survival
                     }
                 }
             }.runTaskLater(plugin, 1L);
         }
-        // Case 3: Correct Kill - Let items drop normally.
     }
 }
 
