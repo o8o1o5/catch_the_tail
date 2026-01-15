@@ -171,6 +171,12 @@ public class GameManager {
             return;
         }
 
+        // Level 0 check
+        if (hunterGamePlayer.getCompassLevel() == 0) {
+            hunterGamePlayer.sendMessage("§c나침반이 아직 활성화되지 않았습니다. 보급 상자를 열어 포인트를 획득하세요.");
+            return;
+        }
+
         UUID targetUUID = getTargetManager().getTarget(hunterGamePlayer.getPlayerUuid());
         if (targetUUID == null) {
             hunterGamePlayer.sendMessage("§e추적할 타겟이 없습니다.");
@@ -201,19 +207,35 @@ public class GameManager {
 
             bukkitHunter.setCompassTarget(bukkitTarget.getLocation());
 
+            long cooldownDurationMillis;
+            String message;
+
+            int compassLevel = hunterGamePlayer.getCompassLevel();
+            switch (compassLevel) {
+                case 1:
+                    cooldownDurationMillis = 60 * 1000;
+                    message = "§a나침반이 타겟(" + bukkitTarget.getName() + ")을 가리킵니다.";
+                    break;
+                case 2:
+                    cooldownDurationMillis = 30 * 1000;
+                    message = "§a나침반이 타겟(" + bukkitTarget.getName() + ")을 가리킵니다.";
+                    break;
+                case 3:
+                default: // Handle levels above 3 as level 3
+                    cooldownDurationMillis = 15 * 1000;
+                    int distance = (int) bukkitHunter.getLocation().distance(bukkitTarget.getLocation());
+                    message = "§a나침반이 타겟(" + bukkitTarget.getName() + ")을 가리킵니다. [거리: " + distance + "m]";
+                    break;
+            }
+
             if (targetGamePlayer.isJudged()) {
                 hunterGamePlayer.sendMessage("§e[정보] §f타겟 " + bukkitTarget.getName() + "님은 현재 '심판' 상태이므로 추적 경고를 받지 않습니다.");
             } else {
-                int distance = (int) bukkitHunter.getLocation().distance(bukkitTarget.getLocation());
-                hunterGamePlayer.sendMessage("§a나침반이 타겟(" + bukkitTarget.getName() + ")을 가리킵니다. [거리: " + distance + "m]");
+                hunterGamePlayer.sendMessage(message);
                 bukkitHunter.playSound(bukkitHunter.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.2f);
                 targetGamePlayer.sendMessage("§6[경고] §f누군가 당신을 추적했습니다!");
             }
-
-            long cooldownDurationMillis = hunterGamePlayer.hasPactOfLife() ? 10 * 1000 : 30 * 1000;
-            if (hunterGamePlayer.hasPactOfLife()) {
-                hunterGamePlayer.sendMessage("§d[생명의 계약] §f나침반의 재사용 대기시간이 10초로 감소했습니다.");
-            }
+            
             hunterGamePlayer.setCompassCooldownEnd(currentTime + cooldownDurationMillis);
         }
     }

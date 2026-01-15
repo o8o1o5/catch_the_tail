@@ -28,7 +28,8 @@ public class GameSession {
     private final CatchTheTail plugin;
     private final PlayerManager playerManager;
     private final TargetManager targetManager;
-    private final ItemManager itemManager; // New field for Textures_CatchTheTail
+    private final ItemManager itemManager;
+    private final SupplyCrateManager supplyCrateManager; // Added SupplyCrateManager
     private final Random random = new Random();
 
     private GameState state;
@@ -75,7 +76,8 @@ public class GameSession {
         this.plugin = plugin;
         this.playerManager = playerManager;
         this.targetManager = new TargetManager(playerManager);
-        this.itemManager = itemManager; // Initialize new field
+        this.itemManager = itemManager;
+        this.supplyCrateManager = new SupplyCrateManager(plugin, this, itemManager, playerManager, targetManager); // Initialize SupplyCrateManager
         this.state = GameState.WAITING;
     }
 
@@ -108,6 +110,9 @@ public class GameSession {
         // Restore full health and food
         player.setHealth(player.getAttribute(Attribute.MAX_HEALTH).getValue());
         player.setFoodLevel(20);
+
+        // Set initial compass lore
+        itemManager.updateCompassLore(player);
     }
 
     public void tick() {
@@ -116,6 +121,10 @@ public class GameSession {
         // Every 10 ticks (master tick % 2 == 0)
         if (masterTickCounter % 2 == 0) {
             checkProximityWarnings();
+        }
+
+        if (isGameInProgress()) {
+            supplyCrateManager.tick(); // Tick the supply crate manager
         }
     }
 
@@ -166,6 +175,8 @@ public class GameSession {
         this.isShowdownActive = false;
         this.state = GameState.ENDED; // Set state to ended
 
+        supplyCrateManager.clearAllCrates(); // Clear any remaining supply crates
+
         // Clear all custom effects and restore MAX_HEALTH for all GamePlayers
         playerManager.getAllGamePlayers().forEach(gamePlayer -> {
             gamePlayer.setRole(PlayerRole.LOBBY); // Reset role to lobby
@@ -175,6 +186,8 @@ public class GameSession {
             gamePlayer.setCompassCooldownEnd(0); // Clear cooldowns
             gamePlayer.setLanceCooldownEnd(0);
             gamePlayer.setProximityWarningCooldownEnd(0);
+            gamePlayer.setCompassPoints(0); // Reset compass points
+            gamePlayer.setCompassLevel(0);  // Reset compass level
 
             if (gamePlayer.isOnline()) {
                 Player p = gamePlayer.getBukkitPlayer();
@@ -196,6 +209,9 @@ public class GameSession {
 
         targetManager.setupTargets(new java.util.ArrayList<>()); // No active players, clears targets
         Bukkit.broadcastMessage("§e[알림] §f꼬리잡기 게임이 종료되었습니다.");
+    }
+     public SupplyCrateManager getSupplyCrateManager() {
+        return supplyCrateManager;
     }
 
     public void handleTargetInheritance(UUID killerId, UUID victimId) {

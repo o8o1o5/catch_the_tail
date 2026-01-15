@@ -24,6 +24,10 @@ public class GamePlayer {
     // ProximityWarningTask related cooldowns
     private long proximityWarningCooldownEnd; // Timestamp when proximity warning cooldown ends
 
+    // Compass Growth System
+    private int compassPoints;
+    private int compassLevel;
+
     public GamePlayer(UUID playerUuid, Player bukkitPlayer) {
         this.playerUuid = playerUuid;
         this.bukkitPlayer = bukkitPlayer;
@@ -33,11 +37,14 @@ public class GamePlayer {
         this.compassCooldownEnd = 0;
         this.lanceCooldownEnd = 0;
         this.proximityWarningCooldownEnd = 0;
+        this.compassPoints = 0; // Initialize points
+        this.compassLevel = 0;  // Initialize level
     }
 
     public UUID getPlayerUuid() {
         return playerUuid;
     }
+
 
     public Player getBukkitPlayer() {
         // Always try to get the current Player instance, as it might change on re-login
@@ -97,6 +104,22 @@ public class GamePlayer {
 
     public void setProximityWarningCooldownEnd(long proximityWarningCooldownEnd) {
         this.proximityWarningCooldownEnd = proximityWarningCooldownEnd;
+    }
+
+    public int getCompassPoints() {
+        return compassPoints;
+    }
+
+    public void setCompassPoints(int compassPoints) {
+        this.compassPoints = compassPoints;
+    }
+
+    public int getCompassLevel() {
+        return compassLevel;
+    }
+
+    public void setCompassLevel(int compassLevel) {
+        this.compassLevel = compassLevel;
     }
 
     // Helper methods for safe interaction

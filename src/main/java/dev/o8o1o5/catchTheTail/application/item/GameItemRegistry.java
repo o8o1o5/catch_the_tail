@@ -25,7 +25,8 @@ public class GameItemRegistry {
                 Set.of(ItemCategory.TRACKING), // Using Set.of for categories
                 true, // hasCooldown
                 30,   // cooldownDurationSeconds (30s)
-                false // isDisposable (multi-use)
+                false, // isDisposable (multi-use)
+                0 // Supply Weight: 0 (Does not appear in supply crates)
         ));
 
         // LANCE OF RETRIBUTION
@@ -52,7 +53,8 @@ public class GameItemRegistry {
                 Set.of(ItemCategory.COMBAT, ItemCategory.EVASION), // Using Set.of for multiple categories
                 true, // hasCooldown
                 5,    // cooldownDurationSeconds (5s)
-                true  // isDisposable (single-use)
+                true,  // isDisposable (single-use)
+                2 // Supply Weight: 2 (Rare)
         ));
 
         // Example: Target Information Paper (Placeholder)
@@ -63,7 +65,8 @@ public class GameItemRegistry {
                 Collections.singletonList(ChatColor.YELLOW + "누군가의 타겟 정보가 담겨 있다..."),
                 ItemRarity.COMMON,
                 Set.of(ItemCategory.INFORMATION),
-                false, 0, true // No cooldown, single-use
+                false, 0, true, // No cooldown, single-use
+                10 // Supply Weight: 10 (Common)
         ));
 
         // Example: Iron to Diamond Upgrade Kit (Placeholder)
@@ -74,7 +77,8 @@ public class GameItemRegistry {
                 Collections.singletonList(ChatColor.AQUA + "철 장비를 다이아몬드로 승급시킨다."),
                 ItemRarity.RARE,
                 Set.of(ItemCategory.UPGRADE),
-                false, 0, true // No cooldown, single-use
+                false, 0, true, // No cooldown, single-use
+                5 // Supply Weight: 5 (Uncommon)
         ));
 
         // ... add more items here
