@@ -17,10 +17,11 @@ import dev.o8o1o5.catchTheTail.CatchTheTail; // Add import for CatchTheTail
 
 public class ItemManager extends TexturesModule {
 
-    private final CatchTheTail plugin; // Add plugin field
+    private final CatchTheTail plugin;
     private PlayerManager playerManager;
+    private CompassEnhancementHandler compassEnhancementHandler; // CompassEnhancementHandler 필드를 private로 변경
 
-    public ItemManager(CatchTheTail plugin) { // Modify constructor
+    public ItemManager(CatchTheTail plugin) { // 생성자 수정
         super("CatchTheTail");
         this.plugin = plugin;
     }
@@ -63,7 +64,21 @@ public class ItemManager extends TexturesModule {
                 int pointsInLevel = gamePlayer.getCompassPoints() % 5;
                 lore.add("§7레벨: §bLv." + level + " [" + pointsInLevel + "/5]");
 
-                meta.setLore(lore);
+                // 기존 강화 Lore 줄 제거
+                lore.removeIf(line -> line.contains("재사용 대기시간 감소:") || line.contains("잠행 활성화:") || line.contains("발광 활성화:"));
+
+                // 강화 Lore 추가
+                if (gamePlayer.getCompassCooldownReductionAmount() > 0) {
+                    lore.add(ChatColor.DARK_AQUA + "재사용 대기시간 감소: " + ChatColor.WHITE + gamePlayer.getCompassCooldownReductionAmount() + "초");
+                }
+                if (gamePlayer.hasCompassStealthModule()) {
+                    lore.add(ChatColor.DARK_PURPLE + "잠행 활성화: " + ChatColor.WHITE + "사용 시 알람 비활성화");
+                }
+                if (gamePlayer.hasCompassGlowingModule()) {
+                    lore.add(ChatColor.YELLOW + "발광 활성화: " + ChatColor.WHITE + "사용 시 대상에게 발광 효과 (3초)");
+                }
+
+                meta.setLore(lore); // 통합된 Lore 설정
                 item.setItemMeta(meta);
             }
         }
@@ -94,6 +109,8 @@ public class ItemManager extends TexturesModule {
             return null;
         }
         return MyTexturesAPI.getItemId(item);
+    public void setCompassEnhancementHandler(CompassEnhancementHandler compassEnhancementHandler) {
+        this.compassEnhancementHandler = compassEnhancementHandler;
     }
 }
 

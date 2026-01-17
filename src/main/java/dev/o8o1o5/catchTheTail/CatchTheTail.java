@@ -37,17 +37,25 @@ public final class CatchTheTail extends JavaPlugin {
 
         // 1. 게임의 모든 데이터를 관리하는 매니저 초기화
 
-                        this.playerManager = new PlayerManager(this); // Initialize PlayerManager
+                                this.playerManager = new PlayerManager(this); // Initialize PlayerManager
 
-                        this.itemManager = new ItemManager(this); // Modified to pass plugin instance
+                                this.gameManager = new GameManager(this); // GameManager는 itemManager에 직접적인 의존성이 없어 먼저 초기화 가능
 
-                        itemManager.onRegister();
+                                this.itemManager = new ItemManager(this); // ItemManager를 먼저 초기화 (CompassEnhancementHandler에 대한 참조는 나중에 설정)
 
-                        MyTexturesAPI.registerModule(itemManager);
+                                this.compassEnhancementHandler = new CompassEnhancementHandler(this, playerManager, itemManager); // CompassEnhancementHandler는 ItemManager에 대한 참조 필요
 
-                        this.gameManager = new GameManager(this);
+                        
 
-                        this.compassEnhancementHandler = new CompassEnhancementHandler(this, playerManager, itemManager); // Initialize new handler
+                                // ItemManager에 CompassEnhancementHandler를 주입하여 순환 참조 해결
+
+                                itemManager.setCompassEnhancementHandler(compassEnhancementHandler);
+
+                        
+
+                                itemManager.onRegister(); // onRegister는 setCompassEnhancementHandler 이후에 호출되어야 함
+
+                                MyTexturesAPI.registerModule(itemManager);
 
 
 

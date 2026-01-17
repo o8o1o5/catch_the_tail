@@ -59,7 +59,7 @@ public class CompassEnhancementHandler implements Listener {
         }
 
         // 3. Update Compass Lore
-        updateCompassLoreWithEnhancements(gamePlayer.getBukkitPlayer(), compassItem);
+        itemManager.updateCompassLore(gamePlayer.getBukkitPlayer());
 
         // 4. Provide feedback to player
         event.getBukkitPlayer().sendMessage(ChatColor.AQUA + "[나침반 강화] " + ChatColor.GREEN + "재사용 대기시간 모듈이 적용되었습니다! (총 " + gamePlayer.getCompassCooldownReductionAmount() + "초 감소)");
@@ -97,7 +97,7 @@ public class CompassEnhancementHandler implements Listener {
         }
 
         // 3. Update Compass Lore
-        updateCompassLoreWithEnhancements(gamePlayer.getBukkitPlayer(), compassItem);
+        itemManager.updateCompassLore(gamePlayer.getBukkitPlayer());
 
         // 4. Provide feedback to player
         event.getBukkitPlayer().sendMessage(ChatColor.AQUA + "[나침반 강화] " + ChatColor.GREEN + "잠행 모듈이 적용되었습니다! (사용 시 알람 비활성화)");
@@ -135,7 +135,7 @@ public class CompassEnhancementHandler implements Listener {
         }
 
         // 3. Update Compass Lore
-        updateCompassLoreWithEnhancements(gamePlayer.getBukkitPlayer(), compassItem);
+        itemManager.updateCompassLore(gamePlayer.getBukkitPlayer());
 
         // 4. Provide feedback to player
         event.getBukkitPlayer().sendMessage(ChatColor.AQUA + "[나침반 강화] " + ChatColor.GREEN + "발광 모듈이 적용되었습니다! (사용 시 대상에게 발광 효과 부여)");
@@ -150,39 +150,6 @@ public class CompassEnhancementHandler implements Listener {
         }
     }
 
-    // Helper method to update compass lore with all current enhancements
-    private void updateCompassLoreWithEnhancements(Player bukkitPlayer, ItemStack compassItem) {
-        ItemMeta meta = compassItem.getItemMeta();
-        if (meta == null) return;
-
-        List<String> lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
-
-        // Remove old enhancement specific lore lines
-        lore.removeIf(line -> line.contains("재사용 대기시간 감소:") || line.contains("잠행 활성화:") || line.contains("발광 활성화:"));
-
-        GamePlayer gamePlayer = playerManager.getGamePlayer(bukkitPlayer.getUniqueId());
-        if (gamePlayer == null) return; // Should not happen here, but for safety
-
-        // Add Cooldown Reduction Lore
-        if (gamePlayer.getCompassCooldownReductionAmount() > 0) {
-            lore.add(ChatColor.DARK_AQUA + "재사용 대기시간 감소: " + ChatColor.WHITE + gamePlayer.getCompassCooldownReductionAmount() + "초");
-        }
-        // Add Stealth Lore
-        if (gamePlayer.hasCompassStealthModule()) {
-            lore.add(ChatColor.DARK_PURPLE + "잠행 활성화: " + ChatColor.WHITE + "사용 시 알람 비활성화");
-        }
-        // Add Glowing Lore
-        if (gamePlayer.hasCompassGlowingModule()) {
-            lore.add(ChatColor.YELLOW + "발광 활성화: " + ChatColor.WHITE + "사용 시 대상에게 발광 효과 (3초)");
-        }
-        
-        meta.setLore(lore);
-        compassItem.setItemMeta(meta);
-
-        // Ensure the level and points lore is also correctly updated by calling the ItemManager
-        itemManager.updateCompassLore(bukkitPlayer);
-    }
-
     // This method will be responsible for loading the enhancement states from the compass item when player logs in/game starts.
     // It should be called when a player gets their compass. (e.g., in giveStartingKit or on player join)
     public void loadEnhancementsFromCompass(GamePlayer gamePlayer, ItemStack compassItem) {
@@ -192,13 +159,16 @@ public class CompassEnhancementHandler implements Listener {
         // Load Cooldown Module state
         Integer cooldownReduction = meta.getPersistentDataContainer().get(COOLDOWN_MODULE_KEY, PersistentDataType.INTEGER);
         gamePlayer.setCompassCooldownReductionAmount(cooldownReduction != null ? cooldownReduction : 0);
+        plugin.getLogger().info("Loaded cooldown reduction for " + gamePlayer.getBukkitPlayer().getName() + ": " + gamePlayer.getCompassCooldownReductionAmount());
 
         // Load Stealth Module state
         Boolean stealthActive = meta.getPersistentDataContainer().get(STEALTH_MODULE_KEY, PersistentDataType.BOOLEAN);
         gamePlayer.setHasCompassStealthModule(stealthActive != null && stealthActive);
+        plugin.getLogger().info("Loaded stealth module for " + gamePlayer.getBukkitPlayer().getName() + ": " + gamePlayer.hasCompassStealthModule());
 
         // Load Glowing Module state
         Boolean glowingActive = meta.getPersistentDataContainer().get(GLOWING_MODULE_KEY, PersistentDataType.BOOLEAN);
         gamePlayer.setHasCompassGlowingModule(glowingActive != null && glowingActive);
+        plugin.getLogger().info("Loaded glowing module for " + gamePlayer.getBukkitPlayer().getName() + ": " + gamePlayer.hasCompassGlowingModule());
     }
 }

@@ -2,19 +2,16 @@ package dev.o8o1o5.catchTheTail.application.game;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail;
 import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
-import dev.o8o1o5.catchTheTail.application.target.TargetManager;
-import dev.o8o1o5.catchTheTail.domain.game.GameState;
+import dev.o8o1o5.catchTheTail.application.gameTarget.TargetManager;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
 import dev.o8o1o5.catchTheTail.domain.player.PlayerRole;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
@@ -231,12 +228,21 @@ public class GameManager {
                     break;
             }
 
+            // 재사용 대기시간 감소 모듈 적용
+            long reductionAmountMillis = (long)hunterGamePlayer.getCompassCooldownReductionAmount() * 1000L; // 초를 밀리초로 변환
+            cooldownDurationMillis = Math.max(1000L, cooldownDurationMillis - reductionAmountMillis); // 최소 1초 (1000ms) 쿨다운
+
             if (targetGamePlayer.isJudged()) {
                 hunterGamePlayer.sendMessage("§e[정보] §f타겟 " + bukkitTarget.getName() + "님은 현재 '심판' 상태이므로 추적 경고를 받지 않습니다.");
             } else {
-                hunterGamePlayer.sendMessage(message);
-                bukkitHunter.playSound(bukkitHunter.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.2f);
-                targetGamePlayer.sendMessage("§6[경고] §f누군가 당신을 추적했습니다!");
+                            hunterGamePlayer.sendMessage(message);
+                            // 발광 모듈 로직 추가
+                            if (hunterGamePlayer.hasCompassGlowingModule()) {
+                                bukkitTarget.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 20 * 3, 0)); // 3초 (20틱 * 3초)
+                            }
+                            bukkitHunter.playSound(bukkitHunter.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.2f);                if (!hunterGamePlayer.hasCompassStealthModule()) { // 잠행 모듈이 없으면 경고 메시지 전송
+                    targetGamePlayer.sendMessage("§6[경고] §f누군가 당신을 추적했습니다!");
+                }
             }
             
             hunterGamePlayer.setCompassCooldownEnd(currentTime + cooldownDurationMillis);
@@ -297,6 +303,8 @@ public class GameManager {
         userGamePlayer.setLanceCooldownEnd(currentTime + 5 * 1000);
         lanceItem.setAmount(lanceItem.getAmount() - 1);
     }
+
+
 
     private void applyItemPenalty(GamePlayer gamePlayer) {
         if (!gamePlayer.isOnline()) {
