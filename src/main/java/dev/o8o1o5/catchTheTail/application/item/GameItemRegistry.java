@@ -4,10 +4,7 @@ import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemRarity;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 public class GameItemRegistry {
 
@@ -27,6 +24,58 @@ public class GameItemRegistry {
                 30,   // cooldownDurationSeconds (30s)
                 false, // isDisposable (multi-use)
                 0 // Supply Weight: 0 (Does not appear in supply crates)
+        ));
+
+        // 증오의 나침반 강화 모듈
+        registerItem(new CustomGameItem(
+                ItemConstants.COMPASS_OF_HATRED_COOLDOWN_ENHANCE_MODULE,
+                Material.PAPER,
+                "증오의 나침반 재사용 대기시간 강화 모듈",
+                Arrays.asList(
+                        ChatColor.GRAY + "증오의 나침반의 재사용 대기시간을 5초 줄인다.",
+                        "",
+                        ChatColor.DARK_GRAY + "" + ChatColor.ITALIC + "같은 종류의 강화 모듈은 중복하여 사용할 수 없다."
+                ),
+                ItemRarity.RARE,
+                Set.of(ItemCategory.UPGRADE),
+                false,
+                0,
+                true,
+                1
+        ));
+
+        registerItem(new CustomGameItem(
+                ItemConstants.COMPASS_OF_HATRED_STEALTH_ENHANCE_MODULE,
+                Material.PAPER,
+                "증오의 나침반 잠행 강화 모듈",
+                Arrays.asList(
+                        ChatColor.GRAY + "증오의 나침반의 사용 알람을 보내지 않도록 한다.",
+                        "",
+                        ChatColor.DARK_GRAY + "" + ChatColor.ITALIC + "같은 종류의 강화 모듈은 중복하여 사용할 수 없다."
+                ),
+                ItemRarity.RARE,
+                Set.of(ItemCategory.UPGRADE),
+                false,
+                0,
+                true,
+                1
+        ));
+
+        registerItem(new CustomGameItem(
+                ItemConstants.COMPASS_OF_HATRED_GLOWING_ENHANCE_MODULE,
+                Material.PAPER,
+                "증오의 나침반 발광 강화 모듈",
+                Arrays.asList(
+                        ChatColor.GRAY + "증오의 나침반의 사용 시 대상에게 3초간 발광 효과를 부여한다.",
+                        "",
+                        ChatColor.DARK_GRAY + "" + ChatColor.ITALIC + "같은 종류의 강화 모듈은 중복하여 사용할 수 없다."
+                ),
+                ItemRarity.RARE,
+                Set.of(ItemCategory.UPGRADE),
+                false,
+                0,
+                true,
+                1
         ));
 
         // LANCE OF RETRIBUTION

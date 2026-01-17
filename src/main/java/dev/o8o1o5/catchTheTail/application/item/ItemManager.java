@@ -49,7 +49,7 @@ public class ItemManager extends TexturesModule {
         if (compassRef == null) return;
 
         for (ItemStack item : player.getInventory().getContents()) {
-            if (item != null && item.isSimilar(compassRef)) {
+            if (item != null && ItemConstants.COMPASS_OF_HATRED_ID.equals(getItemId(item))) {
                 ItemMeta meta = item.getItemMeta();
                 if (meta == null) continue;
 
@@ -89,8 +89,11 @@ public class ItemManager extends TexturesModule {
     }
 
     // Update this to reflect the new ItemConstants
-    public List<String> getAllItemIds() {
-        return GameItemRegistry.getAllItems().keySet().stream().collect(Collectors.toList());
+    public String getItemId(ItemStack item) {
+        if (item == null) {
+            return null;
+        }
+        return MyTexturesAPI.getItemId(item);
     }
 }
 

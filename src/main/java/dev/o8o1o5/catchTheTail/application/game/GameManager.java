@@ -171,6 +171,9 @@ public class GameManager {
             return;
         }
 
+        // --- NEW: Reload enhancement states from the compass item ---
+        plugin.getCompassEnhancementHandler().loadEnhancementsFromCompass(hunterGamePlayer, compassItem);
+
         // Level 0 check
         if (hunterGamePlayer.getCompassLevel() == 0) {
             hunterGamePlayer.sendMessage("§c나침반이 아직 활성화되지 않았습니다. 보급 상자를 열어 포인트를 획득하세요.");
@@ -332,7 +335,29 @@ public class GameManager {
         return false;
     }
 
-    // Getters for Managers (delegated to active session)
+    public void handleRespawnForNaturalDeathOrWrongKill(GamePlayer gamePlayer) {
+        if (!gamePlayer.isOnline()) {
+            plugin.getLogger().warning("handleRespawnForNaturalDeathOrWrongKill: Player " + gamePlayer.getPlayerUuid() + " is offline, cannot respawn.");
+            return;
+        }
+        if (!isGameInProgress()) {
+            plugin.getLogger().warning("handleRespawnForNaturalDeathOrWrongKill: Game is not in progress, cannot respawn " + gamePlayer.getBukkitPlayer().getName());
+            return;
+        }
+
+        Location safeLocation = getRandomSafeLocation();
+        if (safeLocation != null) {
+            gamePlayer.teleport(safeLocation);
+            gamePlayer.setGameMode(org.bukkit.GameMode.SURVIVAL); // Ensure they are in survival
+            gamePlayer.sendMessage("§a[리스폰] §f안전한 위치에서 리스폰되었습니다!");
+        } else {
+            Location worldSpawn = Bukkit.getWorlds().get(0).getSpawnLocation();
+            plugin.getLogger().warning("랜덤 스폰 위치를 찾을 수 없어 " + gamePlayer.getBukkitPlayer().getName() + "님을 월드 기본 스폰으로 이동시킵니다.");
+            gamePlayer.teleport(worldSpawn);
+            gamePlayer.setGameMode(org.bukkit.GameMode.SURVIVAL);
+            gamePlayer.sendMessage("§a[리스폰] §f월드 기본 스폰에서 리스폰되었습니다!");
+        }
+    }
     public TargetManager getTargetManager() {
         if (activeGameSession != null) {
             return activeGameSession.getTargetManager();

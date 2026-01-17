@@ -28,7 +28,11 @@ public class GameListener implements Listener {
 
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
+        plugin.getLogger().info("onPlayerDeath called for victim: " + event.getEntity().getName());
+        plugin.getLogger().info("  - Victim's current GameMode: " + event.getEntity().getGameMode());
+
         if (!gameManager.isGameInProgress()) {
+            plugin.getLogger().info("onPlayerDeath: Game is not in progress. Returning.");
             return;
         }
 
@@ -36,15 +40,21 @@ public class GameListener implements Listener {
         GamePlayer victimGamePlayer = playerManager.getGamePlayer(bukkitVictim.getUniqueId());
 
         if (victimGamePlayer == null) {
+            plugin.getLogger().info("onPlayerDeath: Victim is not a GamePlayer. Returning.");
             return; // Not a game player
         }
 
         Player bukkitKiller = bukkitVictim.getKiller();
         GamePlayer killerGamePlayer = (bukkitKiller != null) ? playerManager.getGamePlayer(bukkitKiller.getUniqueId()) : null;
 
+        plugin.getLogger().info("onPlayerDeath: Killer present: " + (killerGamePlayer != null));
+        if (killerGamePlayer != null) {
+            plugin.getLogger().info("  - Killer's name: " + killerGamePlayer.getBukkitPlayer().getName());
+        }
 
         // Delegate all core game logic to GameManager
         gameManager.handlePlayerDeath(victimGamePlayer, killerGamePlayer);
+        plugin.getLogger().info("onPlayerDeath: gameManager.handlePlayerDeath called.");
 
 
         // --- Handle event-specific outcomes that require the 'event' object ---
@@ -54,30 +64,65 @@ public class GameListener implements Listener {
             hunterTargetId = gameManager.getActiveGameSession().getTargetManager().getTarget(killerGamePlayer.getPlayerUuid());
         }
         boolean isWrongKill = killerGamePlayer != null && !victimGamePlayer.getPlayerUuid().equals(hunterTargetId);
+        plugin.getLogger().info("onPlayerDeath: isWrongKill: " + isWrongKill);
 
         // Always clear drops, keep inventory, and keep level for all death types.
         event.getDrops().clear();
         event.setKeepInventory(true);
         event.setKeepLevel(true);
+        plugin.getLogger().info("onPlayerDeath: Drops cleared, inventory/level kept.");
 
-        // Respawn logic for natural deaths and wrong kills.
-        // Correct kills lead to SPECTATOR mode, handled in GameSession.
-        if (killerGamePlayer == null || isWrongKill) { // If natural death or wrong kill
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    if (victimGamePlayer.isOnline()) {
-                        victimGamePlayer.getBukkitPlayer().spigot().respawn();
-                        Location safeLocation = gameManager.getRandomSafeLocation();
-                        if (safeLocation == null) {
-                            safeLocation = Bukkit.getWorlds().get(0).getSpawnLocation();
-                        }
-                        victimGamePlayer.teleport(safeLocation);
-                        victimGamePlayer.setGameMode(GameMode.SURVIVAL); // Ensure they are in survival
-                    }
-                }
-            }.runTaskLater(plugin, 1L);
+
+        // 자연사 또는 잘못된 살해 시 리스폰은 PlayerRespawnEvent 핸들러에서 처리됩니다.
+        // 올바른 살해는 GameSession에서 SPECTATOR 모드를 설정합니다.
+        if (killerGamePlayer == null || isWrongKill) {
+            plugin.getLogger().info("onPlayerDeath: Natural death or wrong kill detected. Cancelling event and delegating respawn to GameManager.");
+            event.setCancelled(true); // Prevent default death screen and respawn process
+            // 이 경우 리스폰 처리는 PlayerRespawnEvent에서 담당합니다.
+            // 아이템 페널티는 GameManager.handlePlayerDeath에서 이미 처리되었습니다.
+            if (victimGamePlayer.isOnline()) { // Only respawn if player is still online
+                gameManager.handleRespawnForNaturalDeathOrWrongKill(victimGamePlayer);
+                plugin.getLogger().info("onPlayerDeath: Called gameManager.handleRespawnForNaturalDeathOrWrongKill for " + bukkitVictim.getName());
+            } else {
+                plugin.getLogger().info("onPlayerDeath: Victim " + bukkitVictim.getName() + " went offline before forced immediate respawn via GameManager.");
+            }
+        } else {
+            plugin.getLogger().info("onPlayerDeath: Correct kill detected. GameSession.handleTargetInheritance would have set SPECTATOR.");
         }
+        plugin.getLogger().info("onPlayerDeath: Finished processing for victim: " + bukkitVictim.getName());
     }
-}
 
+    @EventHandler
+    public void onPlayerRespawn(org.bukkit.event.player.PlayerRespawnEvent event) {
+        Player player = event.getPlayer();
+        GamePlayer gamePlayer = playerManager.getGamePlayer(player.getUniqueId());
+
+        plugin.getLogger().info("onPlayerRespawn called for player: " + player.getName() + " (UUID: " + player.getUniqueId() + ")");
+        plugin.getLogger().info("  - gamePlayer exists: " + (gamePlayer != null));
+        plugin.getLogger().info("  - gameManager.isGameInProgress(): " + gameManager.isGameInProgress());
+        plugin.getLogger().info("  - player.getGameMode(): " + player.getGameMode());
+
+
+        if (gamePlayer == null) {
+            plugin.getLogger().warning("onPlayerRespawn: gamePlayer is null for " + player.getName() + ". Returning.");
+            return;
+        }
+        if (!gameManager.isGameInProgress()) {
+            plugin.getLogger().warning("onPlayerRespawn: Game is not in progress for " + player.getName() + ". Returning.");
+            return;
+        }
+
+        // 자연사 또는 잘못된 살해로 인한 리스폰일 경우
+        // 이 로직은 이제 GameManager.handleRespawnForNaturalDeathOrWrongKill에서 직접 처리됩니다.
+        // 올바른 살해는 GameSession에서 SPECTATOR 모드를 설정합니다.
+        if (player.getGameMode() != GameMode.SPECTATOR) {
+            plugin.getLogger().info("onPlayerRespawn: Player " + player.getName() + " is NOT in SPECTATOR mode. This path should ideally not be taken anymore as respawn is handled by GameManager directly.");
+        } else {
+            plugin.getLogger().info("onPlayerRespawn: Player " + player.getName() + " IS in SPECTATOR mode. Skipping custom respawn logic.");
+        }
+        plugin.getLogger().info("onPlayerRespawn: Final event.getRespawnLocation() for " + player.getName() + ": " + event.getRespawnLocation().toVector().toString());
+        plugin.getLogger().info("onPlayerRespawn: Final gamePlayer.getBukkitPlayer().getGameMode() for " + player.getName() + ": " + gamePlayer.getBukkitPlayer().getGameMode());
+    }
+
+
+}

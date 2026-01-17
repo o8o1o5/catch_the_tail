@@ -102,6 +102,9 @@ public class GameSession {
         // Compass of Hatred (custom item)
         ItemStack compass = itemManager.createItem(ItemConstants.COMPASS_OF_HATRED_ID, 1);
         if (compass != null) {
+            // NEW: Load enhancements from the compass item into the GamePlayer object
+            plugin.getCompassEnhancementHandler().loadEnhancementsFromCompass(gamePlayer, compass);
+
             player.getInventory().addItem(compass);
         } else {
             plugin.getLogger().warning("Failed to create Compass of Hatred for " + player.getName());
@@ -188,6 +191,11 @@ public class GameSession {
             gamePlayer.setProximityWarningCooldownEnd(0);
             gamePlayer.setCompassPoints(0); // Reset compass points
             gamePlayer.setCompassLevel(0);  // Reset compass level
+
+            // NEW: Reset compass enhancement states
+            gamePlayer.setCompassCooldownReductionAmount(0);
+            gamePlayer.setHasCompassStealthModule(false);
+            gamePlayer.setHasCompassGlowingModule(false);
 
             if (gamePlayer.isOnline()) {
                 Player p = gamePlayer.getBukkitPlayer();
@@ -295,7 +303,7 @@ public class GameSession {
         if (world == null) return null;
 
         Location center = new Location(world, 0, 0, 0);
-        double radius = 14000; // (30000 * 0.9) / 2.0
+        double radius = 4900; // (10000 / 2) - small margin
 
         for (int i = 0; i < 100; i++) {
             double offsetX = (random.nextDouble() * 2 - 1) * radius;

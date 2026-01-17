@@ -44,7 +44,7 @@ public class SupplyCrateManager {
 
     private long crateSpawnTimer = 0;
 
-    private static final long CRATE_SPAWN_INTERVAL_TICKS = 20 * 60; // 1 minute
+    private static final long CRATE_SPAWN_INTERVAL_TICKS = 240; // 1분 (240 calls, 5틱마다 호출되므로 240 * 5 = 1200틱)
 
 
 
@@ -256,13 +256,13 @@ public class SupplyCrateManager {
 
         if (block.getState() instanceof Chest) {
 
-            Chest chest = (Chest) block.getState();
+                        Chest chest = (Chest) block.getState();
 
-            populateChest(chest.getInventory(), tier); // Pass the tier down
+                        populateChest(chest.getInventory(), tier); // Pass the tier down
 
-            CrateData crateData = new CrateData(tier, System.currentTimeMillis() + (5 * 60 * 1000));
+                        CrateData crateData = new CrateData(tier, System.currentTimeMillis() + (5 * 60 * 1000));
 
-            activeCrates.put(loc, crateData); // Store CrateData
+                        activeCrates.put(chest.getLocation(), crateData); // Store the actual block location of the chest
 
         }
 
@@ -271,26 +271,40 @@ public class SupplyCrateManager {
 
 
     public void handleCrateOpen(Player player, Location crateLocation) {
+        plugin.getLogger().info("handleCrateOpen called for player: " + player.getName() + " at location: " + crateLocation.toString());
         CrateData crateData = activeCrates.get(crateLocation);
         if (crateData == null) {
+            plugin.getLogger().info("handleCrateOpen: CrateData is null for " + crateLocation.toString() + ". Returning.");
             return;
         }
+        plugin.getLogger().info("handleCrateOpen: Crate tier: " + crateData.tier.name());
 
         // Prevent farming points from the same crate
         if (crateData.lootedBy.contains(player.getUniqueId())) {
+            plugin.getLogger().info("handleCrateOpen: Player " + player.getName() + " already looted this crate. Returning.");
             return;
         }
         crateData.lootedBy.add(player.getUniqueId());
+        plugin.getLogger().info("handleCrateOpen: Player " + player.getName() + " added to lootedBy list.");
 
         GamePlayer gamePlayer = playerManager.getGamePlayer(player.getUniqueId());
-        if (gamePlayer == null || !gameSession.isGameInProgress()) {
+        if (gamePlayer == null) {
+            plugin.getLogger().info("handleCrateOpen: gamePlayer is null for " + player.getName() + ". Returning.");
             return;
         }
+        if (!gameSession.isGameInProgress()) {
+            plugin.getLogger().info("handleCrateOpen: Game is not in progress. Returning.");
+            return;
+        }
+        plugin.getLogger().info("handleCrateOpen: Current compass points for " + player.getName() + ": " + gamePlayer.getCompassPoints());
+
 
         int oldLevel = gamePlayer.getCompassLevel();
         int pointsToAdd = crateData.tier.getPoints();
         gamePlayer.setCompassPoints(gamePlayer.getCompassPoints() + pointsToAdd);
         int newTotalPoints = gamePlayer.getCompassPoints();
+        plugin.getLogger().info("handleCrateOpen: pointsToAdd: " + pointsToAdd + ", newTotalPoints: " + newTotalPoints);
+
 
         // Send detailed feedback message
         String message = String.format("%s§f 상자를 열어 §b%d§f 나침반 포인트를 획득했습니다! (§a%d§f/§a5§f)",
@@ -298,16 +312,19 @@ public class SupplyCrateManager {
                 pointsToAdd,
                 newTotalPoints % 5);
         player.sendMessage(ChatColor.AQUA + "[나침반] " + message);
+        plugin.getLogger().info("handleCrateOpen: Sent feedback message to " + player.getName());
 
 
         int newLevel = newTotalPoints / 5;
         if (newLevel > oldLevel) {
             gamePlayer.setCompassLevel(newLevel);
             player.sendMessage(ChatColor.AQUA + "[나침반] " + ChatColor.GREEN + "레벨 업! 나침반이 강화되었습니다! [레벨 " + newLevel + "]");
+            plugin.getLogger().info("handleCrateOpen: Compass leveled up for " + player.getName() + " to level " + newLevel);
         }
 
         // Update the compass item's lore
         itemManager.updateCompassLore(player);
+        plugin.getLogger().info("handleCrateOpen: updateCompassLore called for " + player.getName());
     }
 
 
