@@ -103,7 +103,7 @@ public class GameItemRegistry {
                 true, // hasCooldown
                 5,    // cooldownDurationSeconds (5s)
                 true,  // isDisposable (single-use)
-                2 // Supply Weight: 2 (Rare)
+                0 // Supply Weight: 2 (Rare)
         ));
 
         // Example: Target Information Paper (Placeholder)
@@ -131,6 +131,20 @@ public class GameItemRegistry {
         ));
 
         // ... add more items here
+
+        // Supply Crate Compass
+        registerItem(new CustomGameItem(
+                ItemConstants.SUPPLY_CRATE_COMPASS_ID,
+                Material.COMPASS,
+                "보급상자 추적 나침반",
+                Collections.singletonList(ChatColor.YELLOW + "가장 가까운 보급상자의 위치를 가리킵니다."),
+                ItemRarity.COMMON,
+                Set.of(ItemCategory.TRACKING),
+                false, // hasCooldown (updated via tick)
+                0,
+                false, // isDisposable (reusable)
+                0 // Supply Weight: 0 (Does not appear in supply crates)
+        ));
     }
 
     private static void registerItem(CustomGameItem item) {

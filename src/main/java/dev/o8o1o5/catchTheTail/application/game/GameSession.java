@@ -4,22 +4,17 @@ import dev.o8o1o5.catchTheTail.application.item.ItemConstants;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail;
 import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
-import dev.o8o1o5.catchTheTail.application.target.TargetManager;
+import dev.o8o1o5.catchTheTail.application.gameTarget.TargetManager;
 import dev.o8o1o5.catchTheTail.domain.game.GameState;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
 import dev.o8o1o5.catchTheTail.domain.player.PlayerRole;
 import dev.o8o1o5.catchTheTail.application.item.ItemManager;
-import net.md_5.bungee.api.ChatMessageType;
-import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
-import org.bukkit.block.Chest;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 import java.util.*;
@@ -110,6 +105,14 @@ public class GameSession {
             plugin.getLogger().warning("Failed to create Compass of Hatred for " + player.getName());
         }
 
+        // Supply Crate Compass
+        ItemStack supplyCrateCompass = itemManager.createItem(ItemConstants.SUPPLY_CRATE_COMPASS_ID, 1);
+        if (supplyCrateCompass != null) {
+            player.getInventory().addItem(supplyCrateCompass);
+        } else {
+            plugin.getLogger().warning("Failed to create Supply Crate Compass for " + player.getName());
+        }
+
         // Restore full health and food
         player.setHealth(player.getAttribute(Attribute.MAX_HEALTH).getValue());
         player.setFoodLevel(20);
@@ -128,6 +131,41 @@ public class GameSession {
 
         if (isGameInProgress()) {
             supplyCrateManager.tick(); // Tick the supply crate manager
+
+            // Every 20 ticks (1 second) update Supply Crate Compass
+            if (masterTickCounter % 20 == 0) {
+                updateSupplyCrateCompasses();
+            }
+        }
+    }
+
+    private void updateSupplyCrateCompasses() {
+        for (GamePlayer gamePlayer : playerManager.getAllGamePlayers()) {
+            if (!gamePlayer.isOnline()) continue;
+
+            Player player = gamePlayer.getBukkitPlayer();
+            // 플레이어 인벤토리에서 보급상자 추적 나침반 찾기
+            ItemStack supplyCrateCompassItem = null;
+            for (ItemStack item : player.getInventory().getContents()) {
+                if (item != null && itemManager.getItemId(item) != null && itemManager.getItemId(item).equals(ItemConstants.SUPPLY_CRATE_COMPASS_ID)) {
+                    supplyCrateCompassItem = item;
+                    break;
+                }
+            }
+
+            if (supplyCrateCompassItem != null) {
+                // 가장 가까운 보급상자 찾기
+                Location closestCrateLocation = supplyCrateManager.findClosestActiveCrateLocation(player.getLocation());
+
+                if (closestCrateLocation != null) {
+                    player.setCompassTarget(closestCrateLocation);
+                    // 나침반 아이템의 Lore 업데이트 (선택 사항: 필요에 따라 메시지 추가 등)
+                } else {
+                    // 보급상자가 없을 경우, 월드 스폰 위치를 가리키도록 설정
+                    player.setCompassTarget(player.getWorld().getSpawnLocation());
+                    // Lore에 보급상자 없음 메시지 추가 (선택 사항)
+                }
+            }
         }
     }
 

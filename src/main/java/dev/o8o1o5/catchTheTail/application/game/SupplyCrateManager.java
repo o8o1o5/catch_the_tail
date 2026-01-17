@@ -5,7 +5,7 @@ import dev.o8o1o5.catchTheTail.application.item.CustomGameItem;
 import dev.o8o1o5.catchTheTail.application.item.GameItemRegistry;
 import dev.o8o1o5.catchTheTail.application.item.ItemManager;
 import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
-import dev.o8o1o5.catchTheTail.application.target.TargetManager;
+import dev.o8o1o5.catchTheTail.application.gameTarget.TargetManager;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -361,11 +361,12 @@ public class SupplyCrateManager {
 
         Map<ItemStack, Integer> vanillaWeightedItems = new HashMap<>();
 
-        vanillaWeightedItems.put(new ItemStack(Material.GOLDEN_APPLE), 10); // Example weight
+        vanillaWeightedItems.put(new ItemStack(Material.GOLDEN_APPLE), 1); // Example weight
 
-        vanillaWeightedItems.put(new ItemStack(Material.DIAMOND), 5); // Example weight for diamond
-
-        vanillaWeightedItems.put(new ItemStack(Material.ARROW, 16), 15); // Example weight for arrows
+        vanillaWeightedItems.put(new ItemStack(Material.ARROW, 16), 12); // Example weight for arrows
+        vanillaWeightedItems.put(new ItemStack(Material.BOW, 1), 3);
+        vanillaWeightedItems.put(new ItemStack(Material.BREAD, 2), 10);
+        vanillaWeightedItems.put(new ItemStack(Material.SPECTRAL_ARROW, 2), 4);
 
 
 
@@ -483,10 +484,104 @@ public class SupplyCrateManager {
 
 
 
-    public boolean isSupplyCrate(Location location) {
+        public boolean isSupplyCrate(Location location) {
 
-        return activeCrates.containsKey(location);
+
+
+            return activeCrates.containsKey(location);
+
+
+
+        }
+
+
+
+    
+
+
+
+        public Location findClosestActiveCrateLocation(Location playerLocation) {
+
+
+
+            if (activeCrates.isEmpty()) {
+
+
+
+                return null;
+
+
+
+            }
+
+
+
+    
+
+
+
+            Location closestCrate = null;
+
+
+
+            double minDistance = Double.MAX_VALUE;
+
+
+
+    
+
+
+
+            for (Location crateLocation : activeCrates.keySet()) {
+
+
+
+                if (!crateLocation.getWorld().equals(playerLocation.getWorld())) {
+
+
+
+                    continue; // 같은 월드에 있는 보급상자만 고려
+
+
+
+                }
+
+
+
+    
+
+
+
+                double distance = playerLocation.distanceSquared(crateLocation); // distanceSquared가 더 빠름
+
+
+
+                if (distance < minDistance) {
+
+
+
+                    minDistance = distance;
+
+
+
+                    closestCrate = crateLocation;
+
+
+
+                }
+
+
+
+            }
+
+
+
+            return closestCrate;
+
+
+
+        }
+
+
 
     }
-
-}
