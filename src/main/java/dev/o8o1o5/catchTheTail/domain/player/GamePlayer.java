@@ -33,6 +33,9 @@ public class GamePlayer {
     private boolean hasCompassStealthModule;
     private boolean hasCompassGlowingModule;
 
+    // Crate Tracking
+    private CrateTrackingMode crateTrackingMode;
+
     public GamePlayer(UUID playerUuid, Player bukkitPlayer) {
         this.playerUuid = playerUuid;
         this.bukkitPlayer = bukkitPlayer;
@@ -47,6 +50,7 @@ public class GamePlayer {
         this.compassCooldownReductionAmount = 0; // Initialize module states
         this.hasCompassStealthModule = false;
         this.hasCompassGlowingModule = false;
+        this.crateTrackingMode = CrateTrackingMode.NEAREST_ALL; // Default tracking mode
     }
 
     public UUID getPlayerUuid() {
@@ -152,6 +156,14 @@ public class GamePlayer {
 
     public void setHasCompassGlowingModule(boolean hasCompassGlowingModule) {
         this.hasCompassGlowingModule = hasCompassGlowingModule;
+    }
+
+    public CrateTrackingMode getCrateTrackingMode() {
+        return crateTrackingMode;
+    }
+
+    public void setCrateTrackingMode(CrateTrackingMode crateTrackingMode) {
+        this.crateTrackingMode = crateTrackingMode;
     }
 
     // Helper methods for safe interaction

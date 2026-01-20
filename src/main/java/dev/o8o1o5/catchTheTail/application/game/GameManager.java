@@ -164,22 +164,28 @@ public class GameManager {
     }
 
     public void useCompassOfHatred(GamePlayer hunterGamePlayer, boolean isSacrifice, ItemStack compassItem) {
+        plugin.getLogger().info("useCompassOfHatred called for hunter: " + (hunterGamePlayer != null ? hunterGamePlayer.getBukkitPlayer().getName() : "N/A") + ", isSacrifice: " + isSacrifice);
+
         if (!isGameInProgress() || hunterGamePlayer == null || !hunterGamePlayer.isOnline()) {
+            plugin.getLogger().info("  - Returning: Game not in progress or hunter is null/offline.");
             return;
         }
 
         // --- NEW: Reload enhancement states from the compass item ---
         plugin.getCompassEnhancementHandler().loadEnhancementsFromCompass(hunterGamePlayer, compassItem);
 
+        plugin.getLogger().info("  - Hunter " + hunterGamePlayer.getBukkitPlayer().getName() + "'s Compass Level: " + hunterGamePlayer.getCompassLevel());
         // Level 0 check
         if (hunterGamePlayer.getCompassLevel() == 0) {
             hunterGamePlayer.sendMessage("§c나침반이 아직 활성화되지 않았습니다. 보급 상자를 열어 포인트를 획득하세요.");
+            plugin.getLogger().info("  - Returning: Compass level is 0.");
             return;
         }
 
         UUID targetUUID = getTargetManager().getTarget(hunterGamePlayer.getPlayerUuid());
         if (targetUUID == null) {
             hunterGamePlayer.sendMessage("§e추적할 타겟이 없습니다.");
+            plugin.getLogger().info("  - Returning: No target UUID found for hunter.");
             return;
         }
 
@@ -187,12 +193,14 @@ public class GameManager {
         Player bukkitHunter = hunterGamePlayer.getBukkitPlayer();
         if (targetGamePlayer == null || !targetGamePlayer.isOnline() || !bukkitHunter.getWorld().equals(targetGamePlayer.getBukkitPlayer().getWorld())) {
             hunterGamePlayer.sendMessage("§c타겟을 찾을 수 없거나 다른 차원에 있습니다.");
+            plugin.getLogger().info("  - Returning: Target " + (targetGamePlayer != null ? targetGamePlayer.getBukkitPlayer().getName() : "N/A") + " is null, offline, or in a different world.");
             return;
         }
         Player bukkitTarget = targetGamePlayer.getBukkitPlayer();
         long currentTime = System.currentTimeMillis();
 
         if (isSacrifice) {
+            plugin.getLogger().info("  - Performing sacrifice action.");
             bukkitTarget.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 200, 0)); // 10초
             compassItem.setAmount(compassItem.getAmount() - 1);
             bukkitHunter.playSound(bukkitHunter.getLocation(), Sound.ENTITY_ITEM_BREAK, 1.0f, 1.0f);
@@ -202,10 +210,12 @@ public class GameManager {
             if (currentTime < hunterGamePlayer.getCompassCooldownEnd()) {
                 long remainingSeconds = (hunterGamePlayer.getCompassCooldownEnd() - currentTime) / 1000;
                 hunterGamePlayer.sendMessage("§e나침반 재사용 대기시간: " + remainingSeconds + "초");
+                plugin.getLogger().info("  - Returning: Compass is on cooldown. Remaining: " + remainingSeconds + "s.");
                 return;
             }
 
             bukkitHunter.setCompassTarget(bukkitTarget.getLocation());
+            plugin.getLogger().info("  - Compass target set for " + bukkitHunter.getName() + " to " + bukkitTarget.getName() + " at " + bukkitTarget.getLocation().toVector().toString());
 
             long cooldownDurationMillis;
             String message;
@@ -231,6 +241,7 @@ public class GameManager {
             // 재사용 대기시간 감소 모듈 적용
             long reductionAmountMillis = (long)hunterGamePlayer.getCompassCooldownReductionAmount() * 1000L; // 초를 밀리초로 변환
             cooldownDurationMillis = Math.max(1000L, cooldownDurationMillis - reductionAmountMillis); // 최소 1초 (1000ms) 쿨다운
+            plugin.getLogger().info("  - Cooldown duration: " + (cooldownDurationMillis / 1000) + "s (after reduction).");
 
             if (targetGamePlayer.isJudged()) {
                 hunterGamePlayer.sendMessage("§e[정보] §f타겟 " + bukkitTarget.getName() + "님은 현재 '심판' 상태이므로 추적 경고를 받지 않습니다.");
@@ -246,6 +257,7 @@ public class GameManager {
             }
             
             hunterGamePlayer.setCompassCooldownEnd(currentTime + cooldownDurationMillis);
+            plugin.getLogger().info("  - Compass cooldown set for " + (cooldownDurationMillis / 1000) + " seconds.");
         }
     }
 

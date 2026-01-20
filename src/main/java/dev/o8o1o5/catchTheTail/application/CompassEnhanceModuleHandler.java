@@ -9,17 +9,13 @@ import dev.o8o1o5.catchTheTail.domain.event.CompassGlowingEnhanceModuleUsedEvent
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
 import org.bukkit.ChatColor;
 import org.bukkit.NamespacedKey;
-import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.util.ArrayList;
-import java.util.List;
-
-public class CompassEnhancementHandler implements Listener {
+public class CompassEnhanceModuleHandler implements Listener {
 
     private final CatchTheTail plugin;
     private final PlayerManager playerManager;
@@ -30,10 +26,10 @@ public class CompassEnhancementHandler implements Listener {
     private static final NamespacedKey STEALTH_MODULE_KEY = new NamespacedKey("catchthetail", "stealth_module_active");
     private static final NamespacedKey GLOWING_MODULE_KEY = new NamespacedKey("catchthetail", "glowing_module_active");
 
-    public CompassEnhancementHandler(CatchTheTail plugin, PlayerManager playerManager, ItemManager itemManager) {
+    public CompassEnhanceModuleHandler(CatchTheTail plugin) {
         this.plugin = plugin;
-        this.playerManager = playerManager;
-        this.itemManager = itemManager;
+        this.playerManager = plugin.getPlayerManager();
+        this.itemManager = plugin.getItemManager();
     }
 
     @EventHandler

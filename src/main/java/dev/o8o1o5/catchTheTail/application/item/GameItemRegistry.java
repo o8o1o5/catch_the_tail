@@ -120,8 +120,8 @@ public class GameItemRegistry {
 
         // Example: Iron to Diamond Upgrade Kit (Placeholder)
         registerItem(new CustomGameItem(
-                ItemConstants.IRON_TO_DIAMOND_UPGRADE_ID,
-                Material.DIAMOND, // Placeholder material
+                ItemConstants.DIAMOND_UPGRADE_KIT_ID,
+                Material.PAPER, // Placeholder material
                 "다이아몬드 업그레이드 키트",
                 Collections.singletonList(ChatColor.AQUA + "철 장비를 다이아몬드로 승급시킨다."),
                 ItemRarity.RARE,
@@ -130,21 +130,26 @@ public class GameItemRegistry {
                 5 // Supply Weight: 5 (Uncommon)
         ));
 
-        // ... add more items here
-
-        // Supply Crate Compass
+        // Supply Signal Converter
         registerItem(new CustomGameItem(
-                ItemConstants.SUPPLY_CRATE_COMPASS_ID,
-                Material.COMPASS,
-                "보급상자 추적 나침반",
-                Collections.singletonList(ChatColor.YELLOW + "가장 가까운 보급상자의 위치를 가리킵니다."),
+                ItemConstants.SUPPLY_SIGNAL_CONVERTER_ID,
+                Material.RABBIT_FOOT,
+                "보급 신호 전환기",
+                Arrays.asList(
+                        ChatColor.GRAY + "우클릭하여 보급상자 추적 모드를 변경합니다.",
+                        ChatColor.GRAY + "(전체 -> 중급 -> 상급 -> 최상급)"
+                ),
                 ItemRarity.COMMON,
-                Set.of(ItemCategory.TRACKING),
-                false, // hasCooldown (updated via tick)
+                Set.of(ItemCategory.UTILITY),
+                false, // hasCooldown
                 0,
                 false, // isDisposable (reusable)
-                0 // Supply Weight: 0 (Does not appear in supply crates)
+                0 // Does not appear in supply crates
         ));
+
+        // ... add more items here
+
+
     }
 
     private static void registerItem(CustomGameItem item) {

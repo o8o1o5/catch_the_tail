@@ -87,7 +87,17 @@ public class GameListener implements Listener {
                 plugin.getLogger().info("onPlayerDeath: Victim " + bukkitVictim.getName() + " went offline before forced immediate respawn via GameManager.");
             }
         } else {
-            plugin.getLogger().info("onPlayerDeath: Correct kill detected. GameSession.handleTargetInheritance would have set SPECTATOR.");
+            plugin.getLogger().info("onPlayerDeath: Correct kill detected. Cancelling event and setting victim to SPECTATOR mode.");
+            event.setCancelled(true); // Prevent default death screen for correct kills as well.
+
+            // Ensure the victim is in spectator mode and at their death location
+            if (victimGamePlayer.isOnline()) {
+                bukkitVictim.setGameMode(GameMode.SPECTATOR);
+                bukkitVictim.teleport(bukkitVictim.getLocation()); // Teleport to current location to refresh client state
+                victimGamePlayer.sendMessage("§c당신은 탈락했습니다. 이제부터 관전 모드입니다."); // Re-send message in case it was missed
+            } else {
+                plugin.getLogger().warning("onPlayerDeath: Victim " + bukkitVictim.getName() + " went offline before being set to SPECTATOR mode.");
+            }
         }
         plugin.getLogger().info("onPlayerDeath: Finished processing for victim: " + bukkitVictim.getName());
     }

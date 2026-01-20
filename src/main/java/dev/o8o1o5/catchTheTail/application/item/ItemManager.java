@@ -1,5 +1,6 @@
 package dev.o8o1o5.catchTheTail.application.item;
 
+import dev.o8o1o5.catchTheTail.application.CompassEnhanceModuleHandler;
 import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
 import dev.o8o1o5.myTextures.api.MyTexturesAPI;
@@ -11,7 +12,6 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail; // Add import for CatchTheTail
 
@@ -19,7 +19,7 @@ public class ItemManager extends TexturesModule {
 
     private final CatchTheTail plugin;
     private PlayerManager playerManager;
-    private CompassEnhancementHandler compassEnhancementHandler; // CompassEnhancementHandler 필드를 private로 변경
+    private CompassEnhanceModuleHandler compassEnhancementHandler; // CompassEnhancementHandler 필드를 private로 변경
 
     public ItemManager(CatchTheTail plugin) { // 생성자 수정
         super("CatchTheTail");
@@ -85,31 +85,37 @@ public class ItemManager extends TexturesModule {
     }
 
     public ItemStack createItem(String id, int amount) {
+        plugin.getLogger().info("createItem called for ID: " + id + ", amount: " + amount);
         // Retrieve CustomGameItem definition
         CustomGameItem customItem = GameItemRegistry.getItem(id);
         if (customItem == null) {
-            plugin.getLogger().warning("Attempted to create unknown item ID: " + id); // plugin is accessible from TexturesModule
+            plugin.getLogger().warning("  - Attempted to create unknown item ID: " + id);
             return null;
         }
 
         ItemStack item = MyTexturesAPI.createItem(id); // MyTexturesAPI still uses the ID
         if (item == null) {
-            plugin.getLogger().warning("MyTexturesAPI failed to create item with ID: " + id);
+            plugin.getLogger().warning("  - MyTexturesAPI failed to create item with ID: " + id);
             return null;
         }
 
         item.setAmount(amount);
-
+        plugin.getLogger().info("  - Successfully created item " + id);
         return item;
     }
 
     // Update this to reflect the new ItemConstants
     public String getItemId(ItemStack item) {
         if (item == null) {
+            plugin.getLogger().info("getItemId called with null item. Returning null.");
             return null;
         }
-        return MyTexturesAPI.getItemId(item);
-    public void setCompassEnhancementHandler(CompassEnhancementHandler compassEnhancementHandler) {
+        String itemId = MyTexturesAPI.getItemId(item);
+        plugin.getLogger().info("getItemId called for item: " + item.getType().name() + ", returned ID: " + itemId);
+        return itemId;
+    }
+
+    public void setCompassEnhancementHandler (CompassEnhanceModuleHandler compassEnhancementHandler){
         this.compassEnhancementHandler = compassEnhancementHandler;
     }
 }

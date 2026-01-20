@@ -8,6 +8,7 @@ import dev.o8o1o5.catchTheTail.application.gameTarget.TargetManager;
 import dev.o8o1o5.catchTheTail.domain.game.GameState;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
 import dev.o8o1o5.catchTheTail.domain.player.PlayerRole;
+import dev.o8o1o5.catchTheTail.domain.player.CrateTrackingMode;
 import dev.o8o1o5.catchTheTail.application.item.ItemManager;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
@@ -16,6 +17,8 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
+import net.md_5.bungee.api.ChatMessageType;
+import net.md_5.bungee.api.chat.TextComponent;
 
 import java.util.*;
 
@@ -38,6 +41,8 @@ public class GameSession {
     private static final int MAX_DISTANCE = 150;
     private static final int MAX_INTERVAL_TICKS = 40;
     private static final int MIN_INTERVAL_TICKS = 5;
+
+    private static final double WORLDBORDER_RADIUS = 4000.0;
 
     // "생명의 계약" 데이터를 위한 내부 클래스
     public static class PactOfLifeData {
@@ -70,7 +75,7 @@ public class GameSession {
     public GameSession(CatchTheTail plugin, PlayerManager playerManager, ItemManager itemManager) {
         this.plugin = plugin;
         this.playerManager = playerManager;
-        this.targetManager = new TargetManager(playerManager);
+        this.targetManager = new TargetManager(plugin, playerManager); // Pass plugin here
         this.itemManager = itemManager;
         this.supplyCrateManager = new SupplyCrateManager(plugin, this, itemManager, playerManager, targetManager); // Initialize SupplyCrateManager
         this.state = GameState.WAITING;
@@ -92,7 +97,7 @@ public class GameSession {
         player.getInventory().addItem(new ItemStack(Material.IRON_SWORD));
 
         // Food
-        player.getInventory().addItem(new ItemStack(Material.COOKED_BEEF, 64));
+        player.getInventory().addItem(new ItemStack(Material.BREAD, 15));
 
         // Compass of Hatred (custom item)
         ItemStack compass = itemManager.createItem(ItemConstants.COMPASS_OF_HATRED_ID, 1);
@@ -105,13 +110,15 @@ public class GameSession {
             plugin.getLogger().warning("Failed to create Compass of Hatred for " + player.getName());
         }
 
-        // Supply Crate Compass
-        ItemStack supplyCrateCompass = itemManager.createItem(ItemConstants.SUPPLY_CRATE_COMPASS_ID, 1);
-        if (supplyCrateCompass != null) {
-            player.getInventory().addItem(supplyCrateCompass);
-        } else {
-            plugin.getLogger().warning("Failed to create Supply Crate Compass for " + player.getName());
-        }
+        // Supply Signal Converter
+        ItemStack converter = itemManager.createItem(ItemConstants.SUPPLY_SIGNAL_CONVERTER_ID, 1);
+        if (converter != null) {
+            player.getInventory().addItem(converter);
+        } /* else {
+            plugin.getLogger().warning("Failed to create Supply Signal Converter for " + player.getName());
+        }*/
+
+
 
         // Restore full health and food
         player.setHealth(player.getAttribute(Attribute.MAX_HEALTH).getValue());
@@ -132,41 +139,74 @@ public class GameSession {
         if (isGameInProgress()) {
             supplyCrateManager.tick(); // Tick the supply crate manager
 
-            // Every 20 ticks (1 second) update Supply Crate Compass
-            if (masterTickCounter % 20 == 0) {
-                updateSupplyCrateCompasses();
+            // Every 2 ticks (0.1 seconds) display crate distance
+            if (masterTickCounter % 2 == 0) {
+                displayCrateDistanceToActionbar();
             }
         }
     }
 
-    private void updateSupplyCrateCompasses() {
-        for (GamePlayer gamePlayer : playerManager.getAllGamePlayers()) {
-            if (!gamePlayer.isOnline()) continue;
+    private void displayCrateDistanceToActionbar() {
+        for (dev.o8o1o5.catchTheTail.domain.player.GamePlayer gamePlayer : playerManager.getAllGamePlayers()) {
+            if (!gamePlayer.isOnline()) {
+                continue;
+            }
 
             Player player = gamePlayer.getBukkitPlayer();
-            // 플레이어 인벤토리에서 보급상자 추적 나침반 찾기
-            ItemStack supplyCrateCompassItem = null;
-            for (ItemStack item : player.getInventory().getContents()) {
-                if (item != null && itemManager.getItemId(item) != null && itemManager.getItemId(item).equals(ItemConstants.SUPPLY_CRATE_COMPASS_ID)) {
-                    supplyCrateCompassItem = item;
+            Location playerLocation = player.getLocation();
+            Location closestCrateLocation = null;
+            SupplyCrateManager.CrateTier targetTier = null;
+
+            // Determine which type of crate to track based on player's preference
+            switch (gamePlayer.getCrateTrackingMode()) {
+                case NEAREST_ALL:
+                    closestCrateLocation = supplyCrateManager.findClosestActiveCrateLocation(playerLocation);
                     break;
-                }
+                case NEAREST_MEDIUM:
+                    targetTier = SupplyCrateManager.CrateTier.MEDIUM;
+                    closestCrateLocation = supplyCrateManager.findClosestActiveCrateLocation(playerLocation, targetTier);
+                    break;
+                case NEAREST_HIGH:
+                    targetTier = SupplyCrateManager.CrateTier.HIGH;
+                    closestCrateLocation = supplyCrateManager.findClosestActiveCrateLocation(playerLocation, targetTier);
+                    break;
+                case NEAREST_EPIC:
+                    targetTier = SupplyCrateManager.CrateTier.EPIC;
+                    closestCrateLocation = supplyCrateManager.findClosestActiveCrateLocation(playerLocation, targetTier);
+                    break;
             }
 
-            if (supplyCrateCompassItem != null) {
-                // 가장 가까운 보급상자 찾기
-                Location closestCrateLocation = supplyCrateManager.findClosestActiveCrateLocation(player.getLocation());
+            String message;
+            String modePrefix = ChatColor.AQUA + "[" + gamePlayer.getCrateTrackingMode().getDisplayName() + "] ";
 
-                if (closestCrateLocation != null) {
-                    player.setCompassTarget(closestCrateLocation);
-                    // 나침반 아이템의 Lore 업데이트 (선택 사항: 필요에 따라 메시지 추가 등)
-                } else {
-                    // 보급상자가 없을 경우, 월드 스폰 위치를 가리키도록 설정
-                    player.setCompassTarget(player.getWorld().getSpawnLocation());
-                    // Lore에 보급상자 없음 메시지 추가 (선택 사항)
-                }
+            if (closestCrateLocation != null) {
+                double distance = playerLocation.distance(closestCrateLocation);
+                String direction = getDirection(playerLocation, closestCrateLocation);
+                message = modePrefix + ChatColor.YELLOW + "가장 가까운 보급상자: " + ChatColor.GOLD + direction + " " + String.format("%.0f", distance) + "m";
+            } else {
+                message = modePrefix + ChatColor.GRAY + "활성화된 보급상자가 없습니다.";
             }
+
+            player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(message));
         }
+    }
+
+    private String getDirection(Location from, Location to) {
+        double dx = to.getX() - from.getX();
+        double dz = to.getZ() - from.getZ();
+        double angle = Math.toDegrees(Math.atan2(-dx, dz));
+
+        angle = (angle + 360) % 360;
+
+        if (angle >= 337.5 || angle < 22.5) return "S";
+        if (angle < 67.5) return "SW";
+        if (angle < 112.5) return "W";
+        if (angle < 157.5) return "NW";
+        if (angle < 202.5) return "N";
+        if (angle < 247.5) return "NE";
+        if (angle < 292.5) return "E";
+        if (angle < 337.5) return "SE";
+        return "?";
     }
 
     public void startGame(List<UUID> playerUuids) {
@@ -184,7 +224,7 @@ public class GameSession {
         World world = Bukkit.getWorld("world"); // Assuming "world" is the main game world
         if (world != null) {
             world.getWorldBorder().setCenter(0, 0);
-            world.getWorldBorder().setSize(10000.0); // Set to 10000x10000
+            world.getWorldBorder().setSize(WORLDBORDER_RADIUS); // Set to 10000x10000
             world.getWorldBorder().setDamageAmount(0.2); // Small damage outside border
             world.getWorldBorder().setWarningDistance(50); // Warning 50 blocks from border
             world.getWorldBorder().setWarningTime(15); // 15 seconds warning time
@@ -341,7 +381,7 @@ public class GameSession {
         if (world == null) return null;
 
         Location center = new Location(world, 0, 0, 0);
-        double radius = 4900; // (10000 / 2) - small margin
+        double radius = WORLDBORDER_RADIUS / 2 - 100; // (10000 / 2) - small margin
 
         for (int i = 0; i < 100; i++) {
             double offsetX = (random.nextDouble() * 2 - 1) * radius;
