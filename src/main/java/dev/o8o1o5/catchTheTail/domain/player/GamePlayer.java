@@ -28,11 +28,6 @@ public class GamePlayer {
     private int compassPoints;
     private int compassLevel;
 
-    // Compass Enhancement Modules
-    private int compassCooldownReductionAmount;
-    private boolean hasCompassStealthModule;
-    private boolean hasCompassGlowingModule;
-
     // Crate Tracking
     private CrateTrackingMode crateTrackingMode;
 
@@ -47,9 +42,6 @@ public class GamePlayer {
         this.proximityWarningCooldownEnd = 0;
         this.compassPoints = 0; // Initialize points
         this.compassLevel = 0;  // Initialize level
-        this.compassCooldownReductionAmount = 0; // Initialize module states
-        this.hasCompassStealthModule = false;
-        this.hasCompassGlowingModule = false;
         this.crateTrackingMode = CrateTrackingMode.NEAREST_ALL; // Default tracking mode
     }
 
@@ -132,30 +124,6 @@ public class GamePlayer {
 
     public void setCompassLevel(int compassLevel) {
         this.compassLevel = compassLevel;
-    }
-
-    public int getCompassCooldownReductionAmount() {
-        return compassCooldownReductionAmount;
-    }
-
-    public void setCompassCooldownReductionAmount(int compassCooldownReductionAmount) {
-        this.compassCooldownReductionAmount = compassCooldownReductionAmount;
-    }
-
-    public boolean hasCompassStealthModule() {
-        return hasCompassStealthModule;
-    }
-
-    public void setHasCompassStealthModule(boolean hasCompassStealthModule) {
-        this.hasCompassStealthModule = hasCompassStealthModule;
-    }
-
-    public boolean hasCompassGlowingModule() {
-        return hasCompassGlowingModule;
-    }
-
-    public void setHasCompassGlowingModule(boolean hasCompassGlowingModule) {
-        this.hasCompassGlowingModule = hasCompassGlowingModule;
     }
 
     public CrateTrackingMode getCrateTrackingMode() {

@@ -1,22 +1,24 @@
 package dev.o8o1o5.catchTheTail.domain.event;
 
-import org.bukkit.entity.Player;
+import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
 
 public class TargetInfoPaperUsedEvent extends Event {
     private static final HandlerList handlers = new HandlerList();
-    private final Player player;
+
+    private final GamePlayer gamePlayer;
     private final ItemStack item;
 
-    public TargetInfoPaperUsedEvent(Player player, ItemStack item) {
-        this.player = player;
+    public TargetInfoPaperUsedEvent(GamePlayer player, ItemStack item) {
+        this.gamePlayer = player;
         this.item = item;
     }
 
-    public Player getPlayer() {
-        return player;
+    public GamePlayer getGamePlayer() {
+        return gamePlayer;
     }
 
     public ItemStack getItem() {
@@ -24,7 +26,7 @@ public class TargetInfoPaperUsedEvent extends Event {
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return handlers;
     }
 

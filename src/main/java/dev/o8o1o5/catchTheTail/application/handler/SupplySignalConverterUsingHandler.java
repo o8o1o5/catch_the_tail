@@ -1,9 +1,7 @@
-package dev.o8o1o5.catchTheTail.application;
+package dev.o8o1o5.catchTheTail.application.handler;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail;
 import dev.o8o1o5.catchTheTail.domain.event.SupplySignalConverterUsedEvent;
-import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
-import dev.o8o1o5.catchTheTail.application.game.GameManager;
 import dev.o8o1o5.catchTheTail.domain.player.CrateTrackingMode;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
 import org.bukkit.ChatColor;
@@ -13,21 +11,18 @@ import org.bukkit.event.Listener;
 
 import java.util.Random;
 
-public class SupplySignalConverterHandler implements Listener {
+public class SupplySignalConverterUsingHandler implements Listener {
 
-    private final PlayerManager playerManager;
-    private final GameManager gameManager; // Changed from TargetManager
     private final Random random = new Random();
 
-    public SupplySignalConverterHandler(CatchTheTail plugin) { // Changed constructor
-        this.playerManager = plugin.getPlayerManager();
-        this.gameManager = plugin.getGameManager();
+    public SupplySignalConverterUsingHandler(CatchTheTail plugin) { // Changed constructor
+
     }
 
     @EventHandler
     public void onSupplySignalConverterUsed(SupplySignalConverterUsedEvent event) {
-        Player player = event.getPlayer();
-        GamePlayer gamePlayer = playerManager.getGamePlayer(player.getUniqueId());
+        GamePlayer gamePlayer = event.getGamePlayer();
+        Player player = gamePlayer.getBukkitPlayer();
 
         CrateTrackingMode currentMode = gamePlayer.getCrateTrackingMode();
         CrateTrackingMode nextMode = currentMode.getNext();

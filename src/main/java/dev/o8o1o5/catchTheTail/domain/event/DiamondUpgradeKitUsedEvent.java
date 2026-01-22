@@ -1,32 +1,33 @@
 package dev.o8o1o5.catchTheTail.domain.event;
 
-import org.bukkit.entity.Player;
+import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
-import org.bukkit.event.inventory.InventoryClickEvent; // Added this import
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
 
 public class DiamondUpgradeKitUsedEvent extends Event {
     private static final HandlerList handlers = new HandlerList();
-    private final Player player;
-    private final ItemStack upgradeKitItem; // The upgrade kit itself
+
+    private final GamePlayer gamePlayer;
+    private final ItemStack item;
 
 
-    public DiamondUpgradeKitUsedEvent(Player player, ItemStack upgradeKitItem) {
-        this.player = player;
-        this.upgradeKitItem = upgradeKitItem;
+    public DiamondUpgradeKitUsedEvent(GamePlayer player, ItemStack item) {
+        this.gamePlayer = player;
+        this.item = item;
     }
 
-    public Player getPlayer() {
-        return player;
+    public GamePlayer getGamePlayer() {
+        return gamePlayer;
     }
 
-    public ItemStack getUpgradeKitItem() {
-        return upgradeKitItem;
+    public ItemStack getItem() {
+        return item;
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return handlers;
     }
 

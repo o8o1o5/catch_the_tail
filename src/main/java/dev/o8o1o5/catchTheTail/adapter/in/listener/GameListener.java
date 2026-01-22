@@ -1,17 +1,14 @@
-package dev.o8o1o5.catchTheTail.adapter.listener;
+package dev.o8o1o5.catchTheTail.adapter.in.listener;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail;
 import dev.o8o1o5.catchTheTail.application.game.GameManager;
 import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
-import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
-import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
-import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.UUID;
 

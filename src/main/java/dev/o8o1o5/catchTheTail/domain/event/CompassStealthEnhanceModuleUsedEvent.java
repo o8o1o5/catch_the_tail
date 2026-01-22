@@ -1,33 +1,25 @@
 package dev.o8o1o5.catchTheTail.domain.event;
 
-import dev.o8o1o5.catchTheTail.application.item.CustomGameItem;
+import dev.o8o1o5.catchTheTail.domain.item.GameItemInfo;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
-import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.Objects;
+import org.jetbrains.annotations.NotNull;
 
 public class CompassStealthEnhanceModuleUsedEvent extends Event {
-    private static final HandlerList HANDLERS = new HandlerList();
+    private static final HandlerList handlers = new HandlerList();
 
-    private final Player bukkitPlayer;
     private final GamePlayer gamePlayer;
     private final ItemStack compassItem;
     private final ItemStack moduleItem;
-    private final CustomGameItem moduleCustomGameItem;
+    private final GameItemInfo moduleGameItem;
 
-    public CompassStealthEnhanceModuleUsedEvent(Player bukkitPlayer, GamePlayer gamePlayer, ItemStack compassItem, ItemStack moduleItem, CustomGameItem moduleCustomGameItem) {
-        this.bukkitPlayer = Objects.requireNonNull(bukkitPlayer, "Bukkit Player cannot be null");
-        this.gamePlayer = Objects.requireNonNull(gamePlayer, "GamePlayer cannot be null");
-        this.compassItem = Objects.requireNonNull(compassItem, "Compass ItemStack cannot be null");
-        this.moduleItem = Objects.requireNonNull(moduleItem, "Module ItemStack cannot be null");
-        this.moduleCustomGameItem = Objects.requireNonNull(moduleCustomGameItem, "Module CustomGameItem cannot be null");
-    }
-
-    public Player getBukkitPlayer() {
-        return bukkitPlayer;
+    public CompassStealthEnhanceModuleUsedEvent(GamePlayer gamePlayer, ItemStack compassItem, ItemStack moduleItem, GameItemInfo moduleGameItem) {
+        this.gamePlayer = gamePlayer;
+        this.compassItem = compassItem;
+        this.moduleItem = moduleItem;
+        this.moduleGameItem = moduleGameItem;
     }
 
     public GamePlayer getGamePlayer() {
@@ -42,16 +34,16 @@ public class CompassStealthEnhanceModuleUsedEvent extends Event {
         return moduleItem;
     }
 
-    public CustomGameItem getModuleCustomGameItem() {
-        return moduleCustomGameItem;
+    public GameItemInfo getModuleCustomGameItem() {
+        return moduleGameItem;
     }
 
     @Override
-    public HandlerList getHandlers() {
-        return HANDLERS;
+    public @NotNull HandlerList getHandlers() {
+        return handlers;
     }
 
     public static HandlerList getHandlerList() {
-        return HANDLERS;
+        return handlers;
     }
 }

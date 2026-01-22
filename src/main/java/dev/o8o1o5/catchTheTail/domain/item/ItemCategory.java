@@ -1,4 +1,4 @@
-package dev.o8o1o5.catchTheTail.application.item;
+package dev.o8o1o5.catchTheTail.domain.item;
 
 public enum ItemCategory {
     COMBAT,     // 전투 (e.g., Swords, Lance of Retribution)

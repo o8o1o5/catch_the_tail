@@ -1,15 +1,14 @@
 package dev.o8o1o5.catchTheTail.application.game;
 
-import dev.o8o1o5.catchTheTail.application.item.ItemConstants;
+import dev.o8o1o5.catchTheTail.domain.item.ItemConstants;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail;
 import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
-import dev.o8o1o5.catchTheTail.application.gameTarget.TargetManager;
+import dev.o8o1o5.catchTheTail.application.target.TargetManager;
 import dev.o8o1o5.catchTheTail.domain.game.GameState;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
 import dev.o8o1o5.catchTheTail.domain.player.PlayerRole;
-import dev.o8o1o5.catchTheTail.domain.player.CrateTrackingMode;
-import dev.o8o1o5.catchTheTail.application.item.ItemManager;
+import dev.o8o1o5.catchTheTail.adapter.out.bridge.TexturesModule;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -26,7 +25,8 @@ public class GameSession {
     private final CatchTheTail plugin;
     private final PlayerManager playerManager;
     private final TargetManager targetManager;
-    private final ItemManager itemManager;
+    private final dev.o8o1o5.catchTheTail.application.item.ItemManager itemManager;
+    private final TexturesModule texturesModule;
     private final SupplyCrateManager supplyCrateManager; // Added SupplyCrateManager
     private final Random random = new Random();
 
@@ -72,12 +72,21 @@ public class GameSession {
     // "생명의 계약" 효과를 받은 플레이어들을 추적하는 Map
     private final Map<UUID, PactOfLifeData> pactOfLifePlayers = new HashMap<>();
 
-    public GameSession(CatchTheTail plugin, PlayerManager playerManager, ItemManager itemManager) {
+    public GameSession(CatchTheTail plugin, PlayerManager playerManager, dev.o8o1o5.catchTheTail.application.item.ItemManager itemManager, TexturesModule texturesModule) {
         this.plugin = plugin;
         this.playerManager = playerManager;
-        this.targetManager = new TargetManager(plugin, playerManager); // Pass plugin here
         this.itemManager = itemManager;
-        this.supplyCrateManager = new SupplyCrateManager(plugin, this, itemManager, playerManager, targetManager); // Initialize SupplyCrateManager
+        this.texturesModule = texturesModule;
+
+
+        // targetManager와 supplyCrateManager는 여기에서 생성됩니다.
+        // 따라서 targetManager와 supplyCrateManager는 Main Plugin의 Getter 메서드로 가져올 수 없습니다.
+        // Bukkit의 ServiceManager를 사용하면 깔끔하지만 일단 이 두 클래스에 대하여는 의존성 주입 패턴을 사용하기로 하겠습니다.
+        this.targetManager = new TargetManager(plugin);
+        this.supplyCrateManager = new SupplyCrateManager(plugin, this, targetManager);
+
+
+
         this.state = GameState.WAITING;
     }
 
@@ -102,9 +111,6 @@ public class GameSession {
         // Compass of Hatred (custom item)
         ItemStack compass = itemManager.createItem(ItemConstants.COMPASS_OF_HATRED_ID, 1);
         if (compass != null) {
-            // NEW: Load enhancements from the compass item into the GamePlayer object
-            plugin.getCompassEnhancementHandler().loadEnhancementsFromCompass(gamePlayer, compass);
-
             player.getInventory().addItem(compass);
         } else {
             plugin.getLogger().warning("Failed to create Compass of Hatred for " + player.getName());
@@ -125,7 +131,7 @@ public class GameSession {
         player.setFoodLevel(20);
 
         // Set initial compass lore
-        itemManager.updateCompassLore(player);
+        itemManager.updateCompassLore(gamePlayer);
     }
 
     public void tick() {
@@ -269,11 +275,6 @@ public class GameSession {
             gamePlayer.setProximityWarningCooldownEnd(0);
             gamePlayer.setCompassPoints(0); // Reset compass points
             gamePlayer.setCompassLevel(0);  // Reset compass level
-
-            // NEW: Reset compass enhancement states
-            gamePlayer.setCompassCooldownReductionAmount(0);
-            gamePlayer.setHasCompassStealthModule(false);
-            gamePlayer.setHasCompassGlowingModule(false);
 
             if (gamePlayer.isOnline()) {
                 Player p = gamePlayer.getBukkitPlayer();

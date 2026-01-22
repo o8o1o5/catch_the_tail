@@ -1,8 +1,10 @@
 package dev.o8o1o5.catchTheTail.application.game;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail;
+import dev.o8o1o5.catchTheTail.application.item.ItemManager;
 import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
-import dev.o8o1o5.catchTheTail.application.gameTarget.TargetManager;
+import dev.o8o1o5.catchTheTail.application.target.TargetManager;
+import dev.o8o1o5.catchTheTail.domain.item.ItemConstants;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
 import dev.o8o1o5.catchTheTail.domain.player.PlayerRole;
 import org.bukkit.Bukkit;
@@ -12,6 +14,8 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
@@ -22,6 +26,7 @@ import java.util.stream.Collectors;
 public class GameManager {
     private final CatchTheTail plugin;
     private final PlayerManager playerManager;
+    private final ItemManager itemManager;
     private GameSession activeGameSession; // Manage active game session
 
     public enum StartGameResult {
@@ -33,6 +38,8 @@ public class GameManager {
     public GameManager(CatchTheTail plugin) {
         this.plugin = plugin;
         this.playerManager = plugin.getPlayerManager();
+        this.itemManager = plugin.getItemManager();
+
         this.activeGameSession = null; // No game active initially
     }
 
@@ -58,7 +65,7 @@ public class GameManager {
         if (activeGameSession != null && activeGameSession.isGameInProgress()) {
             activeGameSession.stopGame(); // Stop any ongoing game
         }
-        this.activeGameSession = new GameSession(plugin, playerManager, plugin.getItemManager()); // Create new session
+        this.activeGameSession = new GameSession(plugin, playerManager, itemManager, plugin.getTexturesModule()); // Create new session
         this.activeGameSession.startGame(playerUuids);
     }
 
@@ -163,161 +170,6 @@ public class GameManager {
         }
     }
 
-    public void useCompassOfHatred(GamePlayer hunterGamePlayer, boolean isSacrifice, ItemStack compassItem) {
-        plugin.getLogger().info("useCompassOfHatred called for hunter: " + (hunterGamePlayer != null ? hunterGamePlayer.getBukkitPlayer().getName() : "N/A") + ", isSacrifice: " + isSacrifice);
-
-        if (!isGameInProgress() || hunterGamePlayer == null || !hunterGamePlayer.isOnline()) {
-            plugin.getLogger().info("  - Returning: Game not in progress or hunter is null/offline.");
-            return;
-        }
-
-        // --- NEW: Reload enhancement states from the compass item ---
-        plugin.getCompassEnhancementHandler().loadEnhancementsFromCompass(hunterGamePlayer, compassItem);
-
-        plugin.getLogger().info("  - Hunter " + hunterGamePlayer.getBukkitPlayer().getName() + "'s Compass Level: " + hunterGamePlayer.getCompassLevel());
-        // Level 0 check
-        if (hunterGamePlayer.getCompassLevel() == 0) {
-            hunterGamePlayer.sendMessage("§c나침반이 아직 활성화되지 않았습니다. 보급 상자를 열어 포인트를 획득하세요.");
-            plugin.getLogger().info("  - Returning: Compass level is 0.");
-            return;
-        }
-
-        UUID targetUUID = getTargetManager().getTarget(hunterGamePlayer.getPlayerUuid());
-        if (targetUUID == null) {
-            hunterGamePlayer.sendMessage("§e추적할 타겟이 없습니다.");
-            plugin.getLogger().info("  - Returning: No target UUID found for hunter.");
-            return;
-        }
-
-        GamePlayer targetGamePlayer = playerManager.getGamePlayer(targetUUID);
-        Player bukkitHunter = hunterGamePlayer.getBukkitPlayer();
-        if (targetGamePlayer == null || !targetGamePlayer.isOnline() || !bukkitHunter.getWorld().equals(targetGamePlayer.getBukkitPlayer().getWorld())) {
-            hunterGamePlayer.sendMessage("§c타겟을 찾을 수 없거나 다른 차원에 있습니다.");
-            plugin.getLogger().info("  - Returning: Target " + (targetGamePlayer != null ? targetGamePlayer.getBukkitPlayer().getName() : "N/A") + " is null, offline, or in a different world.");
-            return;
-        }
-        Player bukkitTarget = targetGamePlayer.getBukkitPlayer();
-        long currentTime = System.currentTimeMillis();
-
-        if (isSacrifice) {
-            plugin.getLogger().info("  - Performing sacrifice action.");
-            bukkitTarget.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 200, 0)); // 10초
-            compassItem.setAmount(compassItem.getAmount() - 1);
-            bukkitHunter.playSound(bukkitHunter.getLocation(), Sound.ENTITY_ITEM_BREAK, 1.0f, 1.0f);
-            hunterGamePlayer.sendMessage("§b[특수] §f나침반을 파괴하여 타겟(" + bukkitTarget.getName() + ")에게 10초간 발광 효과를 부여했습니다!");
-            targetGamePlayer.sendMessage("§c[경고] §f추격자가 나침반을 파괴하여 당신의 위치를 10초간 드러냅니다!");
-        } else {
-            if (currentTime < hunterGamePlayer.getCompassCooldownEnd()) {
-                long remainingSeconds = (hunterGamePlayer.getCompassCooldownEnd() - currentTime) / 1000;
-                hunterGamePlayer.sendMessage("§e나침반 재사용 대기시간: " + remainingSeconds + "초");
-                plugin.getLogger().info("  - Returning: Compass is on cooldown. Remaining: " + remainingSeconds + "s.");
-                return;
-            }
-
-            bukkitHunter.setCompassTarget(bukkitTarget.getLocation());
-            plugin.getLogger().info("  - Compass target set for " + bukkitHunter.getName() + " to " + bukkitTarget.getName() + " at " + bukkitTarget.getLocation().toVector().toString());
-
-            long cooldownDurationMillis;
-            String message;
-
-            int compassLevel = hunterGamePlayer.getCompassLevel();
-            switch (compassLevel) {
-                case 1:
-                    cooldownDurationMillis = 60 * 1000;
-                    message = "§a나침반이 타겟(" + bukkitTarget.getName() + ")을 가리킵니다.";
-                    break;
-                case 2:
-                    cooldownDurationMillis = 30 * 1000;
-                    message = "§a나침반이 타겟(" + bukkitTarget.getName() + ")을 가리킵니다.";
-                    break;
-                case 3:
-                default: // Handle levels above 3 as level 3
-                    cooldownDurationMillis = 15 * 1000;
-                    int distance = (int) bukkitHunter.getLocation().distance(bukkitTarget.getLocation());
-                    message = "§a나침반이 타겟(" + bukkitTarget.getName() + ")을 가리킵니다. [거리: " + distance + "m]";
-                    break;
-            }
-
-            // 재사용 대기시간 감소 모듈 적용
-            long reductionAmountMillis = (long)hunterGamePlayer.getCompassCooldownReductionAmount() * 1000L; // 초를 밀리초로 변환
-            cooldownDurationMillis = Math.max(1000L, cooldownDurationMillis - reductionAmountMillis); // 최소 1초 (1000ms) 쿨다운
-            plugin.getLogger().info("  - Cooldown duration: " + (cooldownDurationMillis / 1000) + "s (after reduction).");
-
-            if (targetGamePlayer.isJudged()) {
-                hunterGamePlayer.sendMessage("§e[정보] §f타겟 " + bukkitTarget.getName() + "님은 현재 '심판' 상태이므로 추적 경고를 받지 않습니다.");
-            } else {
-                            hunterGamePlayer.sendMessage(message);
-                            // 발광 모듈 로직 추가
-                            if (hunterGamePlayer.hasCompassGlowingModule()) {
-                                bukkitTarget.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 20 * 3, 0)); // 3초 (20틱 * 3초)
-                            }
-                            bukkitHunter.playSound(bukkitHunter.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.2f);                if (!hunterGamePlayer.hasCompassStealthModule()) { // 잠행 모듈이 없으면 경고 메시지 전송
-                    targetGamePlayer.sendMessage("§6[경고] §f누군가 당신을 추적했습니다!");
-                }
-            }
-            
-            hunterGamePlayer.setCompassCooldownEnd(currentTime + cooldownDurationMillis);
-            plugin.getLogger().info("  - Compass cooldown set for " + (cooldownDurationMillis / 1000) + " seconds.");
-        }
-    }
-
-    public void useLanceOfRetribution(GamePlayer userGamePlayer, ItemStack lanceItem) {
-        if (!isGameInProgress() || userGamePlayer == null || !userGamePlayer.isOnline()) {
-            return;
-        }
-
-        long currentTime = System.currentTimeMillis();
-        if (currentTime < userGamePlayer.getLanceCooldownEnd()) {
-            long remainingSeconds = (userGamePlayer.getLanceCooldownEnd() - currentTime) / 1000;
-            userGamePlayer.sendMessage("§e'심판의 창' 재사용 대기시간: " + remainingSeconds + "초");
-            return;
-        }
-
-        UUID targetUUID = getTargetManager().getTarget(userGamePlayer.getPlayerUuid());
-        if (targetUUID == null) {
-            userGamePlayer.sendMessage("§c추적할 타겟이 없습니다.");
-            return;
-        }
-
-        GamePlayer targetGamePlayer = playerManager.getGamePlayer(targetUUID);
-        Player bukkitUser = userGamePlayer.getBukkitPlayer();
-        if (targetGamePlayer == null || !targetGamePlayer.isOnline() || !bukkitUser.getWorld().equals(targetGamePlayer.getBukkitPlayer().getWorld())) {
-            userGamePlayer.sendMessage("§c타겟을 찾을 수 없거나 다른 차원에 있습니다.");
-            return;
-        }
-        Player bukkitTarget = targetGamePlayer.getBukkitPlayer();
-
-        targetGamePlayer.setJudged(true);
-        bukkitTarget.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 200, 1));
-        bukkitTarget.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 200, 0));
-
-        userGamePlayer.sendMessage("§b[심판] §f타겟 " + bukkitTarget.getName() + "님에게 10초간 '심판' 효과를 부여했습니다!");
-        targetGamePlayer.sendMessage("§c[경고] §f당신은 " + bukkitUser.getName() + "님의 '심판'을 받아 10초간 추적당하지 않습니다!");
-
-        final double dedicatedHP = 10.0;
-        AttributeInstance maxHealth = bukkitUser.getAttribute(Attribute.MAX_HEALTH);
-        if (maxHealth != null) {
-            double newMaxHealth = Math.max(2.0, maxHealth.getBaseValue() - dedicatedHP);
-            maxHealth.setBaseValue(newMaxHealth);
-            bukkitUser.setHealth(Math.min(bukkitUser.getHealth(), newMaxHealth));
-
-            addPactOfLifePlayer(userGamePlayer.getPlayerUuid(), targetUUID, dedicatedHP, targetGamePlayer.getPlayerUuid());
-
-            bukkitUser.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, Integer.MAX_VALUE, 0));
-            bukkitUser.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, Integer.MAX_VALUE, 0));
-
-            userGamePlayer.sendMessage("§d[생명의 계약] §f최대 체력이 " + (dedicatedHP / 2.0) + "칸 감소하고 '" + bukkitTarget.getName() + "'님과 '생명의 계약'을 맺었습니다.");
-            bukkitUser.playSound(bukkitUser.getLocation(), Sound.ENTITY_ILLUSIONER_PREPARE_BLINDNESS, 1.0f, 0.5f);
-        } else {
-            userGamePlayer.sendMessage("§c[오류] §f최대 체력 속성을 찾을 수 없어 '생명의 계약'을 맺을 수 없습니다.");
-        }
-
-        userGamePlayer.setLanceCooldownEnd(currentTime + 5 * 1000);
-        lanceItem.setAmount(lanceItem.getAmount() - 1);
-    }
-
-
-
     private void applyItemPenalty(GamePlayer gamePlayer) {
         if (!gamePlayer.isOnline()) {
             plugin.getLogger().info("applyItemPenalty: Player " + gamePlayer.getPlayerUuid() + " is offline, cannot apply item penalty.");
@@ -377,12 +229,6 @@ public class GameManager {
             gamePlayer.setGameMode(org.bukkit.GameMode.SURVIVAL);
             gamePlayer.sendMessage("§a[리스폰] §f월드 기본 스폰에서 리스폰되었습니다!");
         }
-    }
-    public TargetManager getTargetManager() {
-        if (activeGameSession != null) {
-            return activeGameSession.getTargetManager();
-        }
-        return null;
     }
 
     // Getter for activeGameSession to allow other components to interact directly

@@ -1,6 +1,6 @@
-package dev.o8o1o5.catchTheTail.adapter.listener;
+package dev.o8o1o5.catchTheTail.adapter.in.listener;
 
-import dev.o8o1o5.catchTheTail.application.item.ItemConstants;
+import dev.o8o1o5.catchTheTail.domain.item.ItemConstants;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail;
 import dev.o8o1o5.catchTheTail.application.game.GameManager;
@@ -8,7 +8,7 @@ import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
 
 import dev.o8o1o5.catchTheTail.domain.event.*;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
-import dev.o8o1o5.catchTheTail.application.item.CustomGameItem;
+import dev.o8o1o5.catchTheTail.domain.item.GameItemInfo;
 import dev.o8o1o5.catchTheTail.application.item.GameItemRegistry;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -60,27 +60,23 @@ public class ItemListener implements Listener {
 
         switch (itemId) {
             case ItemConstants.COMPASS_OF_HATRED_ID:
-                gameManager.useCompassOfHatred(gamePlayer, bukkitPlayer.isSneaking(), item);
-                break;
-
-            case ItemConstants.LANCE_OF_RETRIBUTION_ID:
-                event.setCancelled(true); // Prevent default item use
-                gameManager.useLanceOfRetribution(gamePlayer, item);
+                event.setCancelled(true);
+                Bukkit.getPluginManager().callEvent(new CompassOfHatredUsedEvent(gamePlayer, item));
                 break;
 
             case ItemConstants.TARGET_INFO_PAPER_ID:
                 event.setCancelled(true); // Prevent default item use
-                Bukkit.getPluginManager().callEvent(new TargetInfoPaperUsedEvent(bukkitPlayer, item));
+                Bukkit.getPluginManager().callEvent(new TargetInfoPaperUsedEvent(gamePlayer, item));
                 break;
 
             case ItemConstants.SUPPLY_SIGNAL_CONVERTER_ID:
                 event.setCancelled(true); // Prevent default item use
-                Bukkit.getPluginManager().callEvent(new SupplySignalConverterUsedEvent(bukkitPlayer));
+                Bukkit.getPluginManager().callEvent(new SupplySignalConverterUsedEvent(gamePlayer));
                 break;
 
             case ItemConstants.DIAMOND_UPGRADE_KIT_ID:
                 event.setCancelled(true); // Prevent default item use
-                Bukkit.getPluginManager().callEvent(new DiamondUpgradeKitUsedEvent(bukkitPlayer, item));
+                Bukkit.getPluginManager().callEvent(new DiamondUpgradeKitUsedEvent(gamePlayer, item));
                 break;
         }
     }
@@ -107,8 +103,8 @@ public class ItemListener implements Listener {
             if (clickedItem != null && !clickedItem.getType().isAir()) {
                 String clickedItemId = plugin.getItemManager().getItemId(clickedItem);
                 if (ItemConstants.COMPASS_OF_HATRED_ID.equals(clickedItemId)) {
-                    CustomGameItem cursorCustomItem = GameItemRegistry.getItem(cursorItemId);
-                    handleModuleApplication(bukkitPlayer, gamePlayer, clickedItem, cursorItem, cursorCustomItem);
+                    GameItemInfo cursorCustomItem = GameItemRegistry.getItem(cursorItemId);
+                    handleModuleApplication(gamePlayer, clickedItem, cursorItem, cursorCustomItem);
                     event.setCancelled(true);
                     return;
                 }
@@ -121,22 +117,22 @@ public class ItemListener implements Listener {
     }
 
     private boolean isCompassEnhanceModule(String itemId) {
-        return ItemConstants.COMPASS_OF_HATRED_COOLDOWN_ENHANCE_MODULE.equals(itemId) ||
-               ItemConstants.COMPASS_OF_HATRED_STEALTH_ENHANCE_MODULE.equals(itemId) ||
-               ItemConstants.COMPASS_OF_HATRED_GLOWING_ENHANCE_MODULE.equals(itemId);
+        return ItemConstants.COMPASS_OF_HATRED_COOLDOWN_ENHANCE_MODULE_ID.equals(itemId) ||
+               ItemConstants.COMPASS_OF_HATRED_STEALTH_ENHANCE_MODULE_ID.equals(itemId) ||
+               ItemConstants.COMPASS_OF_HATRED_GLOWING_ENHANCE_MODULE_ID.equals(itemId);
     }
 
-    private void handleModuleApplication(Player bukkitPlayer, GamePlayer gamePlayer, ItemStack compassItem, ItemStack moduleItem, CustomGameItem moduleCustomGameItem) {
+    private void handleModuleApplication(GamePlayer gamePlayer, ItemStack compassItem, ItemStack moduleItem, GameItemInfo moduleCustomGameItem) {
         // Dispatch the appropriate custom event based on the module ID
         switch (moduleCustomGameItem.getId()) {
-            case ItemConstants.COMPASS_OF_HATRED_COOLDOWN_ENHANCE_MODULE:
-                Bukkit.getPluginManager().callEvent(new CompassCooldownEnhanceModuleUsedEvent(bukkitPlayer, gamePlayer, compassItem, moduleItem, moduleCustomGameItem));
+            case ItemConstants.COMPASS_OF_HATRED_COOLDOWN_ENHANCE_MODULE_ID:
+                Bukkit.getPluginManager().callEvent(new CompassCooldownEnhanceModuleUsedEvent(gamePlayer, compassItem, moduleItem, moduleCustomGameItem));
                 break;
-            case ItemConstants.COMPASS_OF_HATRED_STEALTH_ENHANCE_MODULE:
-                Bukkit.getPluginManager().callEvent(new CompassStealthEnhanceModuleUsedEvent(bukkitPlayer, gamePlayer, compassItem, moduleItem, moduleCustomGameItem));
+            case ItemConstants.COMPASS_OF_HATRED_STEALTH_ENHANCE_MODULE_ID:
+                Bukkit.getPluginManager().callEvent(new CompassStealthEnhanceModuleUsedEvent(gamePlayer, compassItem, moduleItem, moduleCustomGameItem));
                 break;
-            case ItemConstants.COMPASS_OF_HATRED_GLOWING_ENHANCE_MODULE:
-                Bukkit.getPluginManager().callEvent(new CompassGlowingEnhanceModuleUsedEvent(bukkitPlayer, gamePlayer, compassItem, moduleItem, moduleCustomGameItem));
+            case ItemConstants.COMPASS_OF_HATRED_GLOWING_ENHANCE_MODULE_ID:
+                Bukkit.getPluginManager().callEvent(new CompassGlowingEnhanceModuleUsedEvent(gamePlayer, compassItem, moduleItem, moduleCustomGameItem));
                 break;
             default:
                 // Log a warning if an unhandled module is somehow used

@@ -1,4 +1,4 @@
-package dev.o8o1o5.catchTheTail.application.item;
+package dev.o8o1o5.catchTheTail.domain.item;
 
 import dev.o8o1o5.myTextures.api.TexturesItemBuilder;
 import org.bukkit.Material;
@@ -9,7 +9,7 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.HashSet; // Needed for default constructor
 
-public class CustomGameItem {
+public class GameItemInfo {
     private final String id;
     private final Material material;
     private final String name;
@@ -22,8 +22,8 @@ public class CustomGameItem {
     private final int supplyWeight; // Added supply weight
 
     // Main constructor with all fields
-    public CustomGameItem(String id, Material material, String name, List<String> lore, ItemRarity rarity,
-                          Set<ItemCategory> categories, boolean hasCooldown, long cooldownDurationSeconds, boolean isDisposable, int supplyWeight) {
+    public GameItemInfo(String id, Material material, String name, List<String> lore, ItemRarity rarity,
+                        Set<ItemCategory> categories, boolean hasCooldown, long cooldownDurationSeconds, boolean isDisposable, int supplyWeight) {
         this.id = id;
         this.material = material;
         this.name = name;
@@ -37,19 +37,19 @@ public class CustomGameItem {
     }
 
     // Overloaded constructor for backward compatibility, defaulting supplyWeight to 0
-    public CustomGameItem(String id, Material material, String name, List<String> lore, ItemRarity rarity,
-                          Set<ItemCategory> categories, boolean hasCooldown, long cooldownDurationSeconds, boolean isDisposable) {
+    public GameItemInfo(String id, Material material, String name, List<String> lore, ItemRarity rarity,
+                        Set<ItemCategory> categories, boolean hasCooldown, long cooldownDurationSeconds, boolean isDisposable) {
         this(id, material, name, lore, rarity, categories, hasCooldown, cooldownDurationSeconds, isDisposable, 0);
     }
 
     // Overloaded constructor for items without specific rarity, uses COMMON and defaults supplyWeight to 0
-    public CustomGameItem(String id, Material material, String name, List<String> lore,
-                          Set<ItemCategory> categories, boolean hasCooldown, long cooldownDurationSeconds, boolean isDisposable) {
+    public GameItemInfo(String id, Material material, String name, List<String> lore,
+                        Set<ItemCategory> categories, boolean hasCooldown, long cooldownDurationSeconds, boolean isDisposable) {
         this(id, material, name, lore, ItemRarity.COMMON, categories, hasCooldown, cooldownDurationSeconds, isDisposable, 0);
     }
 
     // Minimal constructor, defaults rarity, cooldown, disposable, and supplyWeight
-    public CustomGameItem(String id, Material material, String name, List<String> lore, Set<ItemCategory> categories) {
+    public GameItemInfo(String id, Material material, String name, List<String> lore, Set<ItemCategory> categories) {
         this(id, material, name, lore, ItemRarity.COMMON, categories, false, 0, false, 0);
     }
 

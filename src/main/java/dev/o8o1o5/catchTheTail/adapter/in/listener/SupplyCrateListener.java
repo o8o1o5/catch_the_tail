@@ -1,4 +1,4 @@
-package dev.o8o1o5.catchTheTail.adapter.listener;
+package dev.o8o1o5.catchTheTail.adapter.in.listener;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail;
 import dev.o8o1o5.catchTheTail.application.game.GameManager;
@@ -11,7 +11,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 public class SupplyCrateListener implements Listener {

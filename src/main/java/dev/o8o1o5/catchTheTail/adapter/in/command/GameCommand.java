@@ -1,8 +1,7 @@
-package dev.o8o1o5.catchTheTail.adapter.command;
+package dev.o8o1o5.catchTheTail.adapter.in.command;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail;
 import dev.o8o1o5.catchTheTail.application.game.GameManager;
-import dev.o8o1o5.catchTheTail.application.game.GameSession;
 import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
 import dev.o8o1o5.catchTheTail.infrastructure.util.CommandConstants;

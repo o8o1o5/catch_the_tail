@@ -1,4 +1,4 @@
-package dev.o8o1o5.catchTheTail.application.gameTarget;
+package dev.o8o1o5.catchTheTail.application.target;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail; // Add this import
 import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
@@ -13,9 +13,9 @@ public class TargetManager {
     private final PlayerManager playerManager;
     private final CatchTheTail plugin; // Add plugin field
 
-    public TargetManager(CatchTheTail plugin, PlayerManager playerManager) { // Modify constructor
+    public TargetManager(CatchTheTail plugin) { // Modify constructor
         this.plugin = plugin;
-        this.playerManager = playerManager;
+        this.playerManager = plugin.getPlayerManager();
     }
 
     public void setupTargets(List<UUID> playerUuids) {

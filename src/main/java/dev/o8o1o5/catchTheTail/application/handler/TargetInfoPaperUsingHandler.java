@@ -1,12 +1,13 @@
-package dev.o8o1o5.catchTheTail.application;
+package dev.o8o1o5.catchTheTail.application.handler;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail;
 import dev.o8o1o5.catchTheTail.application.game.GameManager;
-import dev.o8o1o5.catchTheTail.application.gameTarget.TargetManager;
+import dev.o8o1o5.catchTheTail.application.target.TargetManager;
 import dev.o8o1o5.catchTheTail.application.player.PlayerManager;
 import dev.o8o1o5.catchTheTail.domain.event.TargetInfoPaperUsedEvent;
 import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
 import dev.o8o1o5.catchTheTail.domain.player.PlayerRole;
+import net.kyori.adventure.sound.Sound;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -18,20 +19,21 @@ import java.util.Random;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-public class TargetInfoPaperHandler implements Listener {
+public class TargetInfoPaperUsingHandler implements Listener {
 
     private final PlayerManager playerManager;
     private final GameManager gameManager;
     private final Random random = new Random();
 
-    public TargetInfoPaperHandler(CatchTheTail plugin) {
+    public TargetInfoPaperUsingHandler(CatchTheTail plugin) {
         this.playerManager = plugin.getPlayerManager();
         this.gameManager = plugin.getGameManager();
     }
 
     @EventHandler
     public void onTargetInfoPaperUsed(TargetInfoPaperUsedEvent event) {
-        Player player = event.getPlayer();
+        GamePlayer gamePlayer = event.getGamePlayer();
+        Player player = gamePlayer.getBukkitPlayer();
         ItemStack targetInfoPaperItem = event.getItem();
 
         GamePlayer userGamePlayer = playerManager.getGamePlayer(player.getUniqueId());
@@ -114,6 +116,12 @@ public class TargetInfoPaperHandler implements Listener {
         }
 
         player.sendMessage(message);
+        player.playSound(Sound.sound(
+                org.bukkit.Sound.ITEM_BOOK_PAGE_TURN,
+                Sound.Source.PLAYER,
+                0.8f,
+                1.2f
+        ));
 
         targetInfoPaperItem.setAmount(targetInfoPaperItem.getAmount() - 1);
         player.updateInventory();

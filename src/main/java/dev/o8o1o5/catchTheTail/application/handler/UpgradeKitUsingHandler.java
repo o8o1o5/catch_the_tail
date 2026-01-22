@@ -1,9 +1,11 @@
-package dev.o8o1o5.catchTheTail.application;
+package dev.o8o1o5.catchTheTail.application.handler;
 
 import dev.o8o1o5.catchTheTail.CatchTheTail;
 import dev.o8o1o5.catchTheTail.application.item.ItemManager;
-import dev.o8o1o5.catchTheTail.application.item.ItemConstants;
+import dev.o8o1o5.catchTheTail.domain.item.ItemConstants;
 import dev.o8o1o5.catchTheTail.domain.event.DiamondUpgradeKitUsedEvent; // Changed import
+import dev.o8o1o5.catchTheTail.domain.player.GamePlayer;
+import net.kyori.adventure.sound.Sound;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -17,21 +19,22 @@ import java.util.List;
 import java.util.Random;
 import java.util.stream.Stream;
 
-public class UpgradeKitHandler implements Listener {
+public class UpgradeKitUsingHandler implements Listener {
 
     private final CatchTheTail plugin;
     private final ItemManager itemManager;
     private final Random random = new Random();
 
-    public UpgradeKitHandler(CatchTheTail plugin) {
+    public UpgradeKitUsingHandler(CatchTheTail plugin) {
         this.plugin = plugin;
         this.itemManager = plugin.getItemManager();
     }
 
     @EventHandler
     public void onDiamondUpgradeKitUsed(DiamondUpgradeKitUsedEvent event) { // Changed method name and event type
-        Player player = event.getPlayer();
-        ItemStack kitInHand = event.getUpgradeKitItem(); // Get the kit directly from the event
+        GamePlayer gamePlayer = event.getGamePlayer();
+        Player player = gamePlayer.getBukkitPlayer();
+        ItemStack kitInHand = event.getItem(); // Get the kit directly from the event
 
         if (kitInHand == null || kitInHand.getType() == Material.AIR || !itemManager.getItemId(kitInHand).equals(ItemConstants.DIAMOND_UPGRADE_KIT_ID)) {
             player.sendMessage(ChatColor.RED + "다이아몬드 업그레이드 키트를 손에 들고 우클릭해야 합니다.");
@@ -66,6 +69,13 @@ public class UpgradeKitHandler implements Listener {
         // Consume the kit
         kitInHand.setAmount(kitInHand.getAmount() - 1);
         player.updateInventory(); // Update inventory to show consumed kit and upgraded item
+
+        player.playSound(Sound.sound(
+                org.bukkit.Sound.BLOCK_SMITHING_TABLE_USE,
+                Sound.Source.PLAYER,
+                1.0f,
+                1.0f
+        ));
     }
 
     private static void upgradeItemInPlace(Player player, ItemStack itemToUpgrade) {

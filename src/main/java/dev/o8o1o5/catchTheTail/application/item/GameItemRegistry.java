@@ -1,5 +1,8 @@
 package dev.o8o1o5.catchTheTail.application.item;
 
+import dev.o8o1o5.catchTheTail.domain.item.GameItemInfo;
+import dev.o8o1o5.catchTheTail.domain.item.ItemCategory;
+import dev.o8o1o5.catchTheTail.domain.item.ItemConstants;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemRarity;
@@ -8,12 +11,12 @@ import java.util.*;
 
 public class GameItemRegistry {
 
-    private static final Map<String, CustomGameItem> ITEMS = new HashMap<>();
+    private static final Map<String, GameItemInfo> ITEMS = new HashMap<>();
 
     // Static initializer to define all custom game items
     static {
         // COMPASS OF HATRED
-        registerItem(new CustomGameItem(
+        registerItem(new GameItemInfo(
                 ItemConstants.COMPASS_OF_HATRED_ID,
                 Material.COMPASS,
                 "증오의 나침반",
@@ -27,8 +30,8 @@ public class GameItemRegistry {
         ));
 
         // 증오의 나침반 강화 모듈
-        registerItem(new CustomGameItem(
-                ItemConstants.COMPASS_OF_HATRED_COOLDOWN_ENHANCE_MODULE,
+        registerItem(new GameItemInfo(
+                ItemConstants.COMPASS_OF_HATRED_COOLDOWN_ENHANCE_MODULE_ID,
                 Material.PAPER,
                 "증오의 나침반 재사용 대기시간 강화 모듈",
                 Arrays.asList(
@@ -44,8 +47,8 @@ public class GameItemRegistry {
                 1
         ));
 
-        registerItem(new CustomGameItem(
-                ItemConstants.COMPASS_OF_HATRED_STEALTH_ENHANCE_MODULE,
+        registerItem(new GameItemInfo(
+                ItemConstants.COMPASS_OF_HATRED_STEALTH_ENHANCE_MODULE_ID,
                 Material.PAPER,
                 "증오의 나침반 잠행 강화 모듈",
                 Arrays.asList(
@@ -61,8 +64,8 @@ public class GameItemRegistry {
                 1
         ));
 
-        registerItem(new CustomGameItem(
-                ItemConstants.COMPASS_OF_HATRED_GLOWING_ENHANCE_MODULE,
+        registerItem(new GameItemInfo(
+                ItemConstants.COMPASS_OF_HATRED_GLOWING_ENHANCE_MODULE_ID,
                 Material.PAPER,
                 "증오의 나침반 발광 강화 모듈",
                 Arrays.asList(
@@ -78,36 +81,8 @@ public class GameItemRegistry {
                 1
         ));
 
-        // LANCE OF RETRIBUTION
-        registerItem(new CustomGameItem(
-                ItemConstants.LANCE_OF_RETRIBUTION_ID,
-                Material.PAPER,
-                "심판의 장창",
-                // Lore from ItemManager.java
-                java.util.Arrays.asList(
-                    ChatColor.GRAY + "창을 던진 자와 맞은 자, 누가 심판받을 것인가",
-                    "",
-                    ChatColor.GRAY + "사용 시:",
-                    ChatColor.GRAY + "사용자의 대상을 " + ChatColor.GOLD + "심판" + ChatColor.GRAY + "한다.",
-                    ChatColor.GRAY + "사용자는 " + ChatColor.GOLD + "생명의 계약" + ChatColor.GRAY + " 상태에 접어든다.",
-                    ChatColor.GRAY + "생명의 계약 지속 중 " + ChatColor.AQUA + "증오의 나침반" + ChatColor.GRAY + "의 재사용 대기시간을 3초로 설정한다.",
-                    "",
-                    ChatColor.DARK_GRAY + "" + ChatColor.ITALIC + "심판: 이 상태효과에 걸린 플레이어는 추적 경고음과 추적 경고 메세지를 받을 수 없다.",
-                    ChatColor.DARK_GRAY + "" + ChatColor.ITALIC + "생명의 계약: 이 상태효과에 걸린 플레이어는 최대 HP의 5칸을 생명의 신에게 위탁한다.",
-                    ChatColor.DARK_GRAY + "" + ChatColor.ITALIC + "             HP를 대가로 생명의 신에게 신속 I, 힘 I 효과를 부여받는다.",
-                    ChatColor.DARK_GRAY + "" + ChatColor.ITALIC + "             위탁한 HP는 대상을 처치할 시 회수할 수 있지만,",
-                    ChatColor.DARK_GRAY + "" + ChatColor.ITALIC + "             회수하지 못하고 죽을 시 소멸하여 되찾을 수 없다."
-                ),
-                ItemRarity.EPIC,
-                Set.of(ItemCategory.COMBAT, ItemCategory.EVASION), // Using Set.of for multiple categories
-                true, // hasCooldown
-                5,    // cooldownDurationSeconds (5s)
-                true,  // isDisposable (single-use)
-                0 // Supply Weight: 2 (Rare)
-        ));
-
         // Example: Target Information Paper (Placeholder)
-        registerItem(new CustomGameItem(
+        registerItem(new GameItemInfo(
                 ItemConstants.TARGET_INFO_PAPER_ID,
                 Material.PAPER,
                 "타겟 정보지",
@@ -119,7 +94,7 @@ public class GameItemRegistry {
         ));
 
         // Example: Iron to Diamond Upgrade Kit (Placeholder)
-        registerItem(new CustomGameItem(
+        registerItem(new GameItemInfo(
                 ItemConstants.DIAMOND_UPGRADE_KIT_ID,
                 Material.PAPER, // Placeholder material
                 "다이아몬드 업그레이드 키트",
@@ -131,7 +106,7 @@ public class GameItemRegistry {
         ));
 
         // Supply Signal Converter
-        registerItem(new CustomGameItem(
+        registerItem(new GameItemInfo(
                 ItemConstants.SUPPLY_SIGNAL_CONVERTER_ID,
                 Material.RABBIT_FOOT,
                 "보급 신호 전환기",
@@ -152,18 +127,18 @@ public class GameItemRegistry {
 
     }
 
-    private static void registerItem(CustomGameItem item) {
+    private static void registerItem(GameItemInfo item) {
         if (ITEMS.containsKey(item.getId())) {
             throw new IllegalArgumentException("Duplicate item ID: " + item.getId());
         }
         ITEMS.put(item.getId(), item);
     }
 
-    public static CustomGameItem getItem(String id) {
+    public static GameItemInfo getItem(String id) {
         return ITEMS.get(id);
     }
 
-    public static Map<String, CustomGameItem> getAllItems() {
+    public static Map<String, GameItemInfo> getAllItems() {
         return Collections.unmodifiableMap(ITEMS);
     }
 }
